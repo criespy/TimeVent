@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-header"><h2 class="page-title">{% trans "Audit log" %}</h2></div>
+<div class="card mt-2"><div class="table-responsive"><table class="table card-table">
+<thead><tr><th>{% trans "When" %}</th><th>{% trans "Who" %}</th><th>{% trans "Action" %}</th>
+<th>{% trans "Object" %}</th><th>{% trans "Summary" %}</th></tr></thead>
+<tbody>{% for e in entries %}<tr><td>{{ e.created_at|date:"Y-m-d H:i" }}</td>
+<td>{{ e.actor_username }}</td><td>{{ e.action }}</td><td>{{ e.object_repr }}</td><td>{{ e.summary }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">{% trans "No activity yet." %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,441 @@
+# TimeVent — Bahasa Indonesia catalogue.
+# Regenerate .mo with: python tools/compile_messages.py
+msgid ""
+msgstr ""
+"Project-Id-Version: TimeVent 0.1\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Accent colour"
+msgstr "Warna aksen"
+
+msgid "Account"
+msgstr "Akun"
+
+msgid "Account created."
+msgstr "Akun dibuat."
+
+msgid "Account linked."
+msgstr "Akun ditautkan."
+
+msgid "Action"
+msgstr "Aksi"
+
+msgid "Active"
+msgstr "Aktif"
+
+msgid "Active clients"
+msgstr "Klien aktif"
+
+msgid "Active employees"
+msgstr "Karyawan aktif"
+
+msgid "Add client"
+msgstr "Tambah klien"
+
+msgid "Add employee"
+msgstr "Tambah karyawan"
+
+msgid "Add project"
+msgstr "Tambah proyek"
+
+msgid "Add tag"
+msgstr "Tambah label"
+
+msgid "Add task"
+msgstr "Tambah tugas"
+
+msgid "Add user"
+msgstr "Tambah pengguna"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "An employee cannot be their own manager."
+msgstr "Karyawan tidak bisa menjadi manajer bagi dirinya sendiri."
+
+msgid "App name"
+msgstr "Nama aplikasi"
+
+msgid "Archive"
+msgstr "Arsipkan"
+
+msgid "Archived"
+msgstr "Diarsipkan"
+
+msgid "Assigned members"
+msgstr "Anggota yang ditugaskan"
+
+msgid "Assignees"
+msgstr "Penanggung jawab"
+
+msgid "Audit log"
+msgstr "Jejak audit"
+
+msgid "Bahasa Indonesia"
+msgstr "Bahasa Indonesia"
+
+msgid "Billable"
+msgstr "Dapat ditagih"
+
+msgid "Billable by default"
+msgstr "Dapat ditagih secara bawaan"
+
+msgid "Cancel"
+msgstr "Batal"
+
+msgid "Client"
+msgstr "Klien"
+
+msgid "Client archived."
+msgstr "Klien diarsipkan."
+
+msgid "Client created."
+msgstr "Klien dibuat."
+
+msgid "Client reactivated."
+msgstr "Klien diaktifkan kembali."
+
+msgid "Client updated."
+msgstr "Klien diperbarui."
+
+msgid "Clients"
+msgstr "Klien"
+
+msgid "Colour"
+msgstr "Warna"
+
+msgid "Console"
+msgstr "Konsol"
+
+msgid "Core"
+msgstr "Inti"
+
+msgid "Create account"
+msgstr "Buat akun"
+
+msgid "Create new account"
+msgstr "Buat akun baru"
+
+msgid "Dark"
+msgstr "Gelap"
+
+msgid "Dashboard"
+msgstr "Dasbor"
+
+msgid "Default language"
+msgstr "Bahasa bawaan"
+
+msgid "Department"
+msgstr "Departemen"
+
+msgid "Done"
+msgstr "Selesai"
+
+msgid "Edit"
+msgstr "Ubah"
+
+msgid "Edit client"
+msgstr "Ubah klien"
+
+msgid "Edit employee"
+msgstr "Ubah karyawan"
+
+msgid "Edit project"
+msgstr "Ubah proyek"
+
+msgid "Edit tag"
+msgstr "Ubah label"
+
+msgid "Edit task"
+msgstr "Ubah tugas"
+
+msgid "Edit user"
+msgstr "Ubah pengguna"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Employee"
+msgstr "Karyawan"
+
+msgid "Employee archived."
+msgstr "Karyawan diarsipkan."
+
+msgid "Employee created."
+msgstr "Karyawan dibuat."
+
+msgid "Employee reactivated."
+msgstr "Karyawan diaktifkan kembali."
+
+msgid "Employee updated."
+msgstr "Karyawan diperbarui."
+
+msgid "Employees"
+msgstr "Karyawan"
+
+msgid "English"
+msgstr "English"
+
+msgid "Estimated hours"
+msgstr "Estimasi jam"
+
+msgid "Existing login user"
+msgstr "Pengguna login yang sudah ada"
+
+msgid "Hello, %(name)s"
+msgstr "Halo, %(name)s"
+
+msgid "Hourly rate"
+msgstr "Tarif per jam"
+
+msgid "LDAP"
+msgstr "LDAP"
+
+msgid "Language"
+msgstr "Bahasa"
+
+msgid "Leave empty for an internal project."
+msgstr "Kosongkan untuk proyek internal."
+
+msgid "Leave empty to let any assigned project member track this task."
+msgstr "Kosongkan agar semua anggota proyek yang ditugaskan bisa mencatat tugas ini."
+
+msgid "Light"
+msgstr "Terang"
+
+msgid "Link account"
+msgstr "Tautkan akun"
+
+msgid "Link an existing login (for example a superuser) to an employee. The password is not changed."
+msgstr "Tautkan login yang sudah ada (misalnya superuser) ke karyawan. Kata sandi tidak diubah."
+
+msgid "Link existing login user"
+msgstr "Tautkan pengguna login yang sudah ada"
+
+msgid "Local"
+msgstr "Lokal"
+
+msgid "Log in"
+msgstr "Masuk"
+
+msgid "Log out"
+msgstr "Keluar"
+
+msgid "Login source"
+msgstr "Sumber login"
+
+msgid "Login users without an employee link:"
+msgstr "Pengguna login tanpa tautan karyawan:"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Logo must be at most 2 MB."
+msgstr "Logo maksimal 2 MB."
+
+msgid "Manager"
+msgstr "Manajer"
+
+msgid "Manager chain would form a cycle."
+msgstr "Rantai manajer akan membentuk lingkaran."
+
+msgid "Member"
+msgstr "Anggota"
+
+msgid "Members"
+msgstr "Anggota"
+
+msgid "Members of %(name)s"
+msgstr "Anggota %(name)s"
+
+msgid "My active projects"
+msgstr "Proyek aktif saya"
+
+msgid "My active tasks"
+msgstr "Tugas aktif saya"
+
+msgid "Name"
+msgstr "Nama"
+
+msgid "No"
+msgstr "Tidak"
+
+msgid "No activity yet."
+msgstr "Belum ada aktivitas."
+
+msgid "No clients yet."
+msgstr "Belum ada klien."
+
+msgid "No employees yet."
+msgstr "Belum ada karyawan."
+
+msgid "No projects yet."
+msgstr "Belum ada proyek."
+
+msgid "No tags yet."
+msgstr "Belum ada label."
+
+msgid "No tasks yet."
+msgstr "Belum ada tugas."
+
+msgid "No users yet."
+msgstr "Belum ada pengguna."
+
+msgid "Object"
+msgstr "Objek"
+
+msgid "Only assigned members can see and track this project."
+msgstr "Hanya anggota yang ditugaskan yang bisa melihat dan mencatat proyek ini."
+
+msgid "Overview"
+msgstr "Ringkasan"
+
+msgid "Password"
+msgstr "Kata sandi"
+
+msgid "Pick an employee without an account, set username, role and password."
+msgstr "Pilih karyawan yang belum punya akun, lalu tentukan nama pengguna, peran, dan kata sandi."
+
+msgid "Primary colour"
+msgstr "Warna utama"
+
+msgid "Project"
+msgstr "Proyek"
+
+msgid "Project archived."
+msgstr "Proyek diarsipkan."
+
+msgid "Project created."
+msgstr "Proyek dibuat."
+
+msgid "Project members updated."
+msgstr "Anggota proyek diperbarui."
+
+msgid "Project reactivated."
+msgstr "Proyek diaktifkan kembali."
+
+msgid "Project updated."
+msgstr "Proyek diperbarui."
+
+msgid "Projects"
+msgstr "Proyek"
+
+msgid "Rates enabled"
+msgstr "Tarif diaktifkan"
+
+msgid "Reactivate"
+msgstr "Aktifkan kembali"
+
+msgid "Recent activity"
+msgstr "Aktivitas terbaru"
+
+msgid "Role"
+msgstr "Peran"
+
+msgid "Save"
+msgstr "Simpan"
+
+msgid "Save members"
+msgstr "Simpan anggota"
+
+msgid "Settings saved."
+msgstr "Pengaturan disimpan."
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Summary"
+msgstr "Ringkasan"
+
+msgid "Superuser"
+msgstr "Superuser"
+
+msgid "Tag"
+msgstr "Label"
+
+msgid "Tag archived."
+msgstr "Label diarsipkan."
+
+msgid "Tag created."
+msgstr "Label dibuat."
+
+msgid "Tag reactivated."
+msgstr "Label diaktifkan kembali."
+
+msgid "Tag updated."
+msgstr "Label diperbarui."
+
+msgid "Tags"
+msgstr "Label"
+
+msgid "Task"
+msgstr "Tugas"
+
+msgid "Task archived."
+msgstr "Tugas diarsipkan."
+
+msgid "Task created."
+msgstr "Tugas dibuat."
+
+msgid "Task reactivated."
+msgstr "Tugas diaktifkan kembali."
+
+msgid "Task updated."
+msgstr "Tugas diperbarui."
+
+msgid "Tasks"
+msgstr "Tugas"
+
+msgid "That username is already taken."
+msgstr "Nama pengguna itu sudah dipakai."
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Time tracking arrives in the next slice. For now, admins can set up employees, users, clients, projects and tasks in the console."
+msgstr "Pencatatan waktu hadir di tahap berikutnya. Untuk saat ini, admin bisa menyiapkan karyawan, pengguna, klien, proyek, dan tugas di konsol."
+
+msgid "Use a hex colour like #0b3d5c."
+msgstr "Gunakan warna heks seperti #0b3d5c."
+
+msgid "User"
+msgstr "Pengguna"
+
+msgid "User updated."
+msgstr "Pengguna diperbarui."
+
+msgid "Username"
+msgstr "Nama pengguna"
+
+msgid "Username or password is incorrect."
+msgstr "Nama pengguna atau kata sandi salah."
+
+msgid "Users"
+msgstr "Pengguna"
+
+msgid "Weekly approval enabled"
+msgstr "Persetujuan mingguan diaktifkan"
+
+msgid "When"
+msgstr "Waktu"
+
+msgid "Who"
+msgstr "Siapa"
+
+msgid "Workspace settings"
+msgstr "Pengaturan ruang kerja"
+
+msgid "Yes"
+msgstr "Ya"
+
+msgid "link them"
+msgstr "tautkan"
+
+msgid "— internal (no client) —"
+msgstr "— internal (tanpa klien) —"
+
+msgid "— no manager —"
+msgstr "— tanpa manajer —"

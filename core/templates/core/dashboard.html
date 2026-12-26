@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+<div class="page-header d-print-none">
+  <h2 class="page-title">
+    {% blocktrans with name=employee.name|default:user.username %}Hello, {{ name }}{% endblocktrans %}
+  </h2>
+  <div class="text-muted">{{ role }}</div>
+</div>
+<div class="row row-cards mt-2">
+  <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "My active projects" %}</div>
+    <div class="h1 mb-0">{{ my_projects }}</div>
+  </div></div></div>
+  <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "My active tasks" %}</div>
+    <div class="h1 mb-0">{{ active_tasks }}</div>
+  </div></div></div>
+  <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "Active employees" %}</div>
+    <div class="h1 mb-0">{{ active_employees }}</div>
+  </div></div></div>
+  <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "Active clients" %}</div>
+    <div class="h1 mb-0">{{ active_clients }}</div>
+  </div></div></div>
+</div>
+<p class="text-muted mt-4">
+  {% trans "Time tracking arrives in the next slice. For now, admins can set up employees, users, clients, projects and tasks in the console." %}
+</p>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% load static i18n %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" data-bs-theme="{% if profile %}{{ profile.theme }}{% else %}light{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ workspace.app_name }}{% endblock %}</title>
+  <link href="{% static 'tabler/tabler.min.css' %}" rel="stylesheet">
+  <style>
+    :root { --tblr-primary: {{ workspace.primary_colour }};
+            --tblr-primary-rgb: 11, 61, 92; }
+    .btn-primary { background-color: {{ workspace.primary_colour }};
+                   border-color: {{ workspace.primary_colour }}; }
+    .brand-accent { color: {{ workspace.accent_colour }}; }
+  </style>
+</head>
+<body>
+<div class="page">
+  {% if user.is_authenticated %}
+  <aside class="navbar navbar-vertical navbar-expand-lg">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="{% url 'dashboard' %}">
+        {% if workspace.logo %}<img src="{{ workspace.logo.url }}" alt="" height="28">
+        {% else %}<span class="brand-accent">●</span> {{ workspace.app_name }}{% endif %}
+      </a>
+      <div class="collapse navbar-collapse" id="sidebar-menu">
+        <ul class="navbar-nav pt-lg-3">
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'dashboard' %}">{% trans "Dashboard" %}</a>
+          </li>
+          {% if user_is_admin %}
+          <li class="nav-item"><span class="nav-link disabled">{% trans "Console" %}</span></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_home' %}">{% trans "Overview" %}</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_employee_list' %}">{% trans "Employees" %}</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_user_list' %}">{% trans "Users" %}</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_client_list' %}">{% trans "Clients" %}</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_project_list' %}">{% trans "Projects" %}</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_task_list' %}">{% trans "Tasks" %}</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_tag_list' %}">{% trans "Tags" %}</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_settings' %}">{% trans "Workspace settings" %}</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_audit' %}">{% trans "Audit log" %}</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </aside>
+  {% endif %}
+  <div class="page-wrapper">
+    {% if user.is_authenticated %}
+    <header class="navbar navbar-expand-md d-print-none">
+      <div class="container-xl">
+        <div class="navbar-nav flex-row order-md-last ms-auto align-items-center gap-2">
+          <form method="post" action="{% url 'set_language' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <select name="language" class="form-select form-select-sm"
+                    onchange="this.form.submit()" aria-label="{% trans 'Language' %}">
+              <option value="en" {% if LANGUAGE_CODE == 'en' %}selected{% endif %}>English</option>
+              <option value="id" {% if LANGUAGE_CODE == 'id' %}selected{% endif %}>Bahasa Indonesia</option>
+            </select>
+          </form>
+          <form method="post" action="{% url 'set_theme' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <input type="hidden" name="theme"
+                   value="{% if profile and profile.theme == 'dark' %}light{% else %}dark{% endif %}">
+            <button class="btn btn-sm btn-outline-secondary" type="submit">
+              {% if profile and profile.theme == 'dark' %}{% trans "Light" %}{% else %}{% trans "Dark" %}{% endif %}
+            </button>
+          </form>
+          <span class="nav-link">{% if profile %}{{ profile.employee.name }}{% else %}{{ user.username }}{% endif %}</span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-secondary" type="submit">{% trans "Log out" %}</button>
+          </form>
+        </div>
+      </div>
+    </header>
+    {% endif %}
+    <div class="page-body">
+      <div class="container-xl">
+        {% for message in messages %}
+          <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}" role="alert">{{ message }}</div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{% static 'tabler/tabler.min.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+<h2 class="page-title">{% trans "Employees" %}</h2>
+<a class="btn btn-primary" href="{% url 'console_employee_create' %}">{% trans "Add employee" %}</a></div>
+<div class="card mt-2"><div class="table-responsive"><table class="table card-table">
+<thead><tr><th>{% trans "Name" %}</th><th>{% trans "Email" %}</th><th>{% trans "Department" %}</th>
+<th>{% trans "Manager" %}</th><th>{% trans "Account" %}</th><th>{% trans "Status" %}</th><th></th></tr></thead>
+<tbody>{% for e in employees %}<tr>
+<td>{{ e.name }}</td><td>{{ e.email }}</td><td>{{ e.department }}</td>
+<td>{{ e.manager|default:"—" }}</td>
+<td>{% if e.profile %}{{ e.profile.user.username }} ({{ e.profile.get_role_display }}){% else %}—{% endif %}</td>
+<td>{% if e.active %}<span class="badge bg-green">{% trans "Active" %}</span>{% else %}<span class="badge bg-secondary">{% trans "Archived" %}</span>{% endif %}</td>
+<td class="text-end"><a class="btn btn-sm" href="{% url 'console_employee_edit' e.pk %}">{% trans "Edit" %}</a>
+<form method="post" action="{% url 'console_employee_toggle' e.pk %}" class="d-inline">{% csrf_token %}
+<button class="btn btn-sm btn-outline-secondary">{% if e.active %}{% trans "Archive" %}{% else %}{% trans "Reactivate" %}{% endif %}</button></form></td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted">{% trans "No employees yet." %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+<h2 class="page-title">{% trans "Tasks" %}</h2>
+<a class="btn btn-primary" href="{% url 'console_task_create' %}">{% trans "Add task" %}</a></div>
+<div class="card mt-2"><div class="table-responsive"><table class="table card-table">
+<thead><tr><th>{% trans "Task" %}</th><th>{% trans "Project" %}</th><th>{% trans "Assignees" %}</th><th>{% trans "Status" %}</th><th></th></tr></thead>
+<tbody>{% for o in tasks %}<tr><td>{{ o.name }}</td><td>{{ o.project.name }}</td><td>{{ o.assignees.count }}</td>
+<td>{{ o.get_status_display }}</td>
+<td class="text-end"><a class="btn btn-sm" href="{% url 'console_task_edit' o.pk %}">{% trans "Edit" %}</a>
+<form method="post" action="{% url 'console_task_toggle' o.pk %}" class="d-inline">{% csrf_token %}
+<button class="btn btn-sm btn-outline-secondary">{% if o.status == 'ARCHIVED' %}{% trans "Reactivate" %}{% else %}{% trans "Archive" %}{% endif %}</button></form></td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">{% trans "No tasks yet." %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

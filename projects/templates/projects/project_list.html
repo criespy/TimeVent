@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+<h2 class="page-title">{% trans "Projects" %}</h2>
+<a class="btn btn-primary" href="{% url 'console_project_create' %}">{% trans "Add project" %}</a></div>
+<div class="card mt-2"><div class="table-responsive"><table class="table card-table">
+<thead><tr><th>{% trans "Name" %}</th><th>{% trans "Client" %}</th><th>{% trans "Members" %}</th><th>{% trans "Tasks" %}</th><th>{% trans "Billable" %}</th><th>{% trans "Status" %}</th><th></th></tr></thead>
+<tbody>{% for o in projects %}<tr><td><span style="color:{{ o.colour }}">●</span> {{ o.name }}</td>
+<td>{{ o.client|default:"—" }}</td><td>{{ o.members.count }}</td><td>{{ o.tasks.count }}</td>
+<td>{% if o.billable_default %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</td>
+<td>{{ o.get_status_display }}</td>
+<td class="text-end"><a class="btn btn-sm" href="{% url 'console_project_members' o.pk %}">{% trans "Members" %}</a>
+<a class="btn btn-sm" href="{% url 'console_project_edit' o.pk %}">{% trans "Edit" %}</a>
+<form method="post" action="{% url 'console_project_toggle' o.pk %}" class="d-inline">{% csrf_token %}
+<button class="btn btn-sm btn-outline-secondary">{% if o.is_archived %}{% trans "Reactivate" %}{% else %}{% trans "Archive" %}{% endif %}</button></form></td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted">{% trans "No projects yet." %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

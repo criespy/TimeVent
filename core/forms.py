@@ -1,0 +1,150 @@
+import re
+
+from django import forms
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.utils.translation import gettext_lazy as _
+
+from .models import Employee, UserProfile, WorkspaceSettings
+
+User = get_user_model()
+HEX_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+class ColourMixin:
+    def clean_colour_value(self, value):
+        if not HEX_COLOUR.match(value or ""):
+            raise forms.ValidationError(_("Use a hex colour like #0b3d5c."))
+        return value.lower()
+
+
+class EmployeeForm(forms.ModelForm):
+    class Meta:
+        model = Employee
+        fields = ["name", "email", "department", "manager", "active"]
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "email": forms.EmailInput(attrs={"class": "form-control"}),
+            "department": forms.TextInput(attrs={"class": "form-control"}),
+            "manager": forms.Select(attrs={"class": "form-select"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        qs = Employee.objects.filter(active=True)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        self.fields["manager"].queryset = qs
+        self.fields["manager"].empty_label = _("— no manager —")
+
+
+class CreateAccountForm(forms.Form):
+    """Create auth user + profile atomically for an employee w/o account."""
+
+    employee = forms.ModelChoiceField(
+        label=_("Employee"), queryset=Employee.objects.none(),
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    username = forms.CharField(
+        label=_("Username"),
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
+    role = forms.ChoiceField(
+        label=_("Role"), choices=UserProfile.Role.choices,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    language = forms.ChoiceField(
+        label=_("Language"), choices=settings.LANGUAGES,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    password = forms.CharField(
+        label=_("Password"), widget=forms.PasswordInput(
+            attrs={"class": "form-control"}
+        ),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["employee"].queryset = Employee.objects.filter(
+            active=True, profile__isnull=True
+        )
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError(_("That username is already taken."))
+        return username
+
+    def clean_password(self):
+        validate_password(self.cleaned_data["password"])
+        return self.cleaned_data["password"]
+
+
+class LinkAccountForm(forms.Form):
+    """Link an existing auth user (e.g. a superuser) to an employee."""
+
+    user = forms.ModelChoiceField(
+        label=_("Existing login user"), queryset=User.objects.none(),
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    employee = forms.ModelChoiceField(
+        label=_("Employee"), queryset=Employee.objects.none(),
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    role = forms.ChoiceField(
+        label=_("Role"), choices=UserProfile.Role.choices,
+        initial=UserProfile.Role.ADMIN,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["user"].queryset = User.objects.filter(
+            profile__isnull=True
+        ).order_by("username")
+        self.fields["employee"].queryset = Employee.objects.filter(
+            active=True, profile__isnull=True
+        )
+
+
+class UserProfileForm(forms.ModelForm):
+    class Meta:
+        model = UserProfile
+        fields = ["role", "language", "theme"]
+        widgets = {
+            "role": forms.Select(attrs={"class": "form-select"}),
+            "language": forms.Select(attrs={"class": "form-select"}),
+            "theme": forms.Select(attrs={"class": "form-select"}),
+        }
+
+
+class WorkspaceSettingsForm(ColourMixin, forms.ModelForm):
+    class Meta:
+        model = WorkspaceSettings
+        fields = [
+            "app_name", "primary_colour", "accent_colour", "logo",
+            "approval_enabled", "rates_enabled", "default_language",
+        ]
+        widgets = {
+            "app_name": forms.TextInput(attrs={"class": "form-control"}),
+            "primary_colour": forms.TextInput(
+                attrs={"class": "form-control", "type": "color"}
+            ),
+            "accent_colour": forms.TextInput(
+                attrs={"class": "form-control", "type": "color"}
+            ),
+            "default_language": forms.Select(attrs={"class": "form-select"}),
+        }
+
+    def clean_primary_colour(self):
+        return self.clean_colour_value(self.cleaned_data["primary_colour"])
+
+    def clean_accent_colour(self):
+        return self.clean_colour_value(self.cleaned_data["accent_colour"])
+
+    def clean_logo(self):
+        logo = self.cleaned_data.get("logo")
+        if logo and getattr(logo, "size", 0) > 2 * 1024 * 1024:
+            raise forms.ValidationError(_("Logo must be at most 2 MB."))
+        return logo

@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-header"><h2 class="page-title">{% trans "Add user" %}</h2></div>
+<div class="row mt-2">
+<div class="col-lg-6"><div class="card"><div class="card-body">
+<h3 class="card-title">{% trans "Create new account" %}</h3>
+<p class="text-muted">{% trans "Pick an employee without an account, set username, role and password." %}</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="form_kind" value="create">
+{% for field in create_form %}<div class="mb-3">
+<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+<button class="btn btn-primary">{% trans "Create account" %}</button></form>
+</div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-body">
+<h3 class="card-title">{% trans "Link existing login user" %}</h3>
+<p class="text-muted">{% trans "Link an existing login (for example a superuser) to an employee. The password is not changed." %}</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="form_kind" value="link">
+{% for field in link_form %}<div class="mb-3">
+<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+<button class="btn btn-primary">{% trans "Link account" %}</button></form>
+</div></div></div>
+</div>
+{% endblock %}
