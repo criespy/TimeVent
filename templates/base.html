@@ -33,6 +33,13 @@
           <li class="nav-item">
             <a class="nav-link" href="{% url 'timesheet' %}">{% trans "Timesheet" %}</a>
           </li>
+          {% if show_approvals %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'approvals' %}">{% trans "Approvals" %}
+              {% if approvals_pending %}<span class="badge bg-red ms-1">{{ approvals_pending }}</span>{% endif %}
+            </a>
+          </li>
+          {% endif %}
           {% if user_is_admin %}
           <li class="nav-item"><span class="nav-link disabled">{% trans "Console" %}</span></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'console_home' %}">{% trans "Overview" %}</a></li>

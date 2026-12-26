@@ -646,3 +646,227 @@ msgstr "— pilih proyek —"
 
 msgid "— no task —"
 msgstr "— tanpa tugas —"
+
+msgid "%(count)s pending submission(s) closed."
+msgstr "%(count)s pengajuan menunggu telah ditutup."
+
+msgid "A future week cannot be submitted."
+msgstr "Minggu di masa depan tidak dapat diajukan."
+
+msgid "A note is required when rejecting a week."
+msgstr "Catatan wajib diisi saat menolak minggu."
+
+msgid "A note is required when unlocking a week."
+msgstr "Catatan wajib diisi saat membuka kunci minggu."
+
+msgid "After submitting, this week's entries are locked until your manager decides. You can withdraw the submission before a decision."
+msgstr "Setelah diajukan, catatan minggu ini terkunci sampai atasan Anda memutuskan. Anda dapat menarik pengajuan sebelum ada keputusan."
+
+msgid "Approval effective from"
+msgstr "Persetujuan berlaku mulai"
+
+msgid "Approval starts %(date)s; this week stays editable and needs no submission."
+msgstr "Persetujuan mulai %(date)s; minggu ini tetap dapat diubah dan tidak perlu diajukan."
+
+msgid "Approvals"
+msgstr "Persetujuan"
+
+msgid "Approve"
+msgstr "Setujui"
+
+msgid "Approved"
+msgstr "Disetujui"
+
+msgid "Back"
+msgstr "Kembali"
+
+msgid "Bulk-close pending"
+msgstr "Tutup semua yang menunggu"
+
+msgid "Close all pending submissions as approved?"
+msgstr "Tutup semua pengajuan yang menunggu sebagai disetujui?"
+
+msgid "Copy last week's rows"
+msgstr "Salin baris minggu lalu"
+
+msgid "Decided at"
+msgstr "Diputuskan pada"
+
+msgid "Decided by"
+msgstr "Diputuskan oleh"
+
+msgid "Draft"
+msgstr "Draf"
+
+msgid "Entries"
+msgstr "Catatan"
+
+msgid "Fix and resubmit"
+msgstr "Perbaiki dan ajukan ulang"
+
+msgid "Hide last week's rows"
+msgstr "Sembunyikan baris minggu lalu"
+
+msgid "Last week (%(week)s) has not been submitted for approval."
+msgstr "Minggu lalu (%(week)s) belum diajukan untuk persetujuan."
+
+msgid "Locked"
+msgstr "Terkunci"
+
+msgid "Note"
+msgstr "Catatan"
+
+msgid "Nothing waiting for your decision."
+msgstr "Tidak ada yang menunggu keputusan Anda."
+
+msgid "Only a submitted week can be withdrawn."
+msgstr "Hanya minggu yang sudah diajukan yang dapat ditarik."
+
+msgid "Only an admin can bulk-close submissions."
+msgstr "Hanya admin yang dapat menutup pengajuan secara massal."
+
+msgid "Only an admin can unlock an approved week."
+msgstr "Hanya admin yang dapat membuka kunci minggu yang disetujui."
+
+msgid "Only an approved week can be unlocked."
+msgstr "Hanya minggu yang disetujui yang dapat dibuka kuncinya."
+
+msgid "Open approvals"
+msgstr "Buka persetujuan"
+
+msgid "Open timesheet"
+msgstr "Buka timesheet"
+
+msgid "Recently decided"
+msgstr "Baru diputuskan"
+
+msgid "Reject"
+msgstr "Tolak"
+
+msgid "Rejected"
+msgstr "Ditolak"
+
+msgid "Resubmit week"
+msgstr "Ajukan ulang minggu"
+
+msgid "Review"
+msgstr "Tinjau"
+
+msgid "Submission withdrawn."
+msgstr "Pengajuan ditarik."
+
+msgid "Submit week"
+msgstr "Ajukan minggu"
+
+msgid "Submit week for approval"
+msgstr "Ajukan minggu untuk persetujuan"
+
+msgid "Submitted"
+msgstr "Diajukan"
+
+msgid "Submitted at"
+msgstr "Diajukan pada"
+
+msgid "That time falls in a locked week (submitted, approved, or before approval took effect)."
+msgstr "Waktu tersebut berada di minggu yang terkunci (sudah diajukan, disetujui, atau sebelum persetujuan berlaku)."
+
+msgid "These days have no entries:"
+msgstr "Hari-hari ini tidak memiliki catatan:"
+
+msgid "This entry is locked because its week was submitted or approved."
+msgstr "Catatan ini terkunci karena minggunya sudah diajukan atau disetujui."
+
+msgid "This week has already been decided."
+msgstr "Minggu ini sudah diputuskan."
+
+msgid "This week has already been submitted."
+msgstr "Minggu ini sudah diajukan."
+
+msgid "This week has no entries, so there is nothing to submit."
+msgstr "Minggu ini tidak memiliki catatan, jadi tidak ada yang diajukan."
+
+msgid "This week is approved; its entries are locked."
+msgstr "Minggu ini disetujui; catatannya terkunci."
+
+msgid "This week is before approval took effect and cannot be submitted."
+msgstr "Minggu ini sebelum persetujuan berlaku dan tidak dapat diajukan."
+
+msgid "This week is before approval took effect: read-only history, no submission needed."
+msgstr "Minggu ini sebelum persetujuan berlaku: riwayat hanya-baca, tidak perlu diajukan."
+
+msgid "This week is before approval took effect: read-only history."
+msgstr "Minggu ini sebelum persetujuan berlaku: riwayat hanya-baca."
+
+msgid "This week is submitted for approval; its entries are locked."
+msgstr "Minggu ini sudah diajukan untuk persetujuan; catatannya terkunci."
+
+msgid "Unlock note"
+msgstr "Catatan membuka kunci"
+
+msgid "Unlock week"
+msgstr "Buka kunci minggu"
+
+msgid "View"
+msgstr "Lihat"
+
+msgid "Waiting for decision"
+msgstr "Menunggu keputusan"
+
+msgid "Week"
+msgstr "Minggu"
+
+msgid "Week %(monday)s – %(sunday)s"
+msgstr "Minggu %(monday)s – %(sunday)s"
+
+msgid "Week approved."
+msgstr "Minggu disetujui."
+
+msgid "Week rejected."
+msgstr "Minggu ditolak."
+
+msgid "Week starting"
+msgstr "Minggu mulai"
+
+msgid "Week submitted for approval."
+msgstr "Minggu diajukan untuk persetujuan."
+
+msgid "Week unlocked."
+msgstr "Kunci minggu dibuka."
+
+msgid "Weekly approval applies from %(date)s. Earlier weeks are read-only history for members."
+msgstr "Persetujuan mingguan berlaku mulai %(date)s. Minggu sebelumnya adalah riwayat hanya-baca bagi anggota."
+
+msgid "Weekly approval applies to all weeks."
+msgstr "Persetujuan mingguan berlaku untuk semua minggu."
+
+msgid "Weekly approval is disabled."
+msgstr "Persetujuan mingguan dinonaktifkan."
+
+msgid "Weekly approval is disabled. These submissions were made before it was turned off and can still be decided."
+msgstr "Persetujuan mingguan dinonaktifkan. Pengajuan ini dibuat sebelum dinonaktifkan dan masih dapat diputuskan."
+
+msgid "Weekly submission"
+msgstr "Pengajuan mingguan"
+
+msgid "Weekly submissions"
+msgstr "Pengajuan mingguan"
+
+msgid "Withdraw submission"
+msgstr "Tarik pengajuan"
+
+msgid "You can still submit."
+msgstr "Anda tetap dapat mengajukan."
+
+msgid "You cannot decide this submission."
+msgstr "Anda tidak dapat memutuskan pengajuan ini."
+
+msgid "Your week of %(week)s was rejected"
+msgstr "Minggu Anda tanggal %(week)s ditolak"
+
+msgid "required when rejecting"
+msgstr "wajib saat menolak"
+
+msgid "%(counter)s submission is waiting for your decision."
+msgid_plural "%(counter)s submissions are waiting for your decision."
+msgstr[0] "%(counter)s pengajuan menunggu keputusan Anda."
+msgstr[1] "%(counter)s pengajuan menunggu keputusan Anda."

@@ -118,6 +118,12 @@ class WorkspaceSettings(models.Model):
     approval_enabled = models.BooleanField(
         _("Weekly approval enabled"), default=True
     )
+    # Monday from which approval applies after toggling it on
+    # (proposal §3.4 grandfathering). Null = applies to all weeks
+    # (fresh-install default; no grandfathering).
+    approval_effective_from = models.DateField(
+        _("Approval effective from"), null=True, blank=True
+    )
     rates_enabled = models.BooleanField(_("Rates enabled"), default=False)
     default_language = models.CharField(
         _("Default language"),

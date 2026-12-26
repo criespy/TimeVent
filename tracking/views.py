@@ -3,7 +3,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -11,11 +11,12 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from core.permissions import get_profile
+from core.models import UserProfile, WorkspaceSettings
+from core.permissions import get_profile, is_admin
 
 from . import services
 from .forms import ManualEntryForm, TimerStartForm
-from .models import TimeEntry
+from .models import TimeEntry, WeeklySubmission
 
 
 def employee_required(view):
@@ -140,7 +141,10 @@ def _entries_context(request, monday, form=None):
             "total_seconds": totals[offset],
             "is_today": day == timezone.localdate(),
         })
+    for entry in entries:
+        entry.locked = entry.is_locked()
     running = services.running_entry(employee)
+    workspace = WorkspaceSettings.get_solo()
     context = _week_context(monday)
     context.update({
         "grouped_days": grouped,
@@ -148,6 +152,11 @@ def _entries_context(request, monday, form=None):
         "form": form or ManualEntryForm(employee=employee),
         "running_entry": running,
         "long_timer": bool(running and running.is_long_running),
+        "approval_enabled": workspace.approval_enabled,
+        "week_status": services.week_status(employee, monday),
+        "week_grandfathered": services.week_is_grandfathered(
+            monday, workspace
+        ),
     })
     return context
 
@@ -184,6 +193,7 @@ def entry_create(request):
                     description=data["description"],
                     tags=list(data["tags"]),
                     billable=data["billable"],
+                    actor_user=request.user,
                 )
                 messages.success(request, _("Entry added."))
                 return redirect(f"{reverse('entries')}?week={monday}")
@@ -197,13 +207,17 @@ def entry_create(request):
 
 @employee_required
 def entry_edit(request, pk):
-    entry = get_object_or_404(
-        TimeEntry.objects.select_related("project", "task")
-        .prefetch_related("tags"),
-        pk=pk, employee=request.employee,
-    )
+    # Own entries, or any entry for an admin (incl. locked, audited).
+    qs = TimeEntry.objects.select_related("project", "task", "employee") \
+        .prefetch_related("tags")
+    if not is_admin(request.user):
+        qs = qs.filter(employee=request.employee)
+    entry = get_object_or_404(qs, pk=pk)
     form = ManualEntryForm(
-        request.POST or None, employee=request.employee, entry=entry
+        request.POST or None,
+        employee=entry.employee if is_admin(request.user)
+        else request.employee,
+        entry=entry,
     )
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
@@ -225,6 +239,7 @@ def entry_edit(request, pk):
                     description=data["description"],
                     tags=list(data["tags"]),
                     billable=data["billable"],
+                    actor_user=request.user,
                 )
                 messages.success(request, _("Entry updated."))
                 monday = services.week_start(
@@ -242,14 +257,16 @@ def entry_edit(request, pk):
 @employee_required
 @require_POST
 def entry_delete(request, pk):
-    entry = get_object_or_404(
-        TimeEntry, pk=pk, employee=request.employee
-    )
+    qs = TimeEntry.objects.all()
+    if not is_admin(request.user):
+        qs = qs.filter(employee=request.employee)
+    entry = get_object_or_404(qs, pk=pk)
     monday = services.week_start(
         timezone.localtime(entry.started_at).date()
     )
     try:
-        services.delete_entry(request.employee, entry)
+        services.delete_entry(request.employee, entry,
+                              actor_user=request.user)
         messages.success(request, _("Entry deleted."))
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
@@ -258,42 +275,233 @@ def entry_delete(request, pk):
 
 # --------------------------------------------------------------- timesheet
 
-@employee_required
-def timesheet(request):
-    monday = _parse_week(request)
+def _timesheet_context(request, monday):
     employee = request.employee
-    range_start, range_end = services.week_range(monday)
-    entries = services.own_entries_overlapping(
-        employee, range_start, range_end
-    )
-    now = timezone.now()
-    rows = {}
-    for entry in entries:
-        key = (entry.project_id, entry.task_id)
-        row = rows.setdefault(key, {
-            "project": entry.project,
-            "task": entry.task,
-            "cells": [0] * 7,
-            "total_seconds": 0,
-        })
-        for offset in range(7):
-            day_start, day_end = services.day_range(
-                monday + timedelta(days=offset)
-            )
-            seconds = services.overlap_seconds(
-                entry, day_start, day_end, now
-            )
-            row["cells"][offset] += seconds
-            row["total_seconds"] += seconds
-    totals = services.daily_totals(employee, monday, now=now)
+    workspace = WorkspaceSettings.get_solo()
+    submission = services.submission_for(employee, monday)
+    status = submission.status if submission else WeeklySubmission.Status.DRAFT
+    totals = services.daily_totals(employee, monday)
+    copy_previous = request.GET.get("copy") == "1"
     context = _week_context(monday)
     context.update({
-        "rows": sorted(
-            rows.values(),
-            key=lambda r: (r["project"].name,
-                           r["task"].name if r["task"] else ""),
+        "rows": services.timesheet_rows(
+            employee, monday, include_previous=copy_previous
         ),
         "daily_totals": totals,
         "week_total_seconds": sum(totals),
+        "copy_previous": copy_previous,
+        "approval_enabled": workspace.approval_enabled,
+        "approval_applies": services.approval_applies(monday, workspace),
+        "approval_effective_from": workspace.approval_effective_from,
+        "week_grandfathered": services.week_is_grandfathered(
+            monday, workspace
+        ),
+        "submission": submission,
+        "week_status": status,
+        "status_label": dict(WeeklySubmission.Status.choices)[status],
+        "can_submit": (
+            services.approval_applies(monday, workspace)
+            and status in (WeeklySubmission.Status.DRAFT,
+                           WeeklySubmission.Status.REJECTED)
+            and monday <= services.week_start(timezone.localdate())
+        ),
+        "can_withdraw": status == WeeklySubmission.Status.SUBMITTED,
     })
-    return render(request, "tracking/timesheet.html", context)
+    return context
+
+
+@employee_required
+def timesheet(request):
+    monday = _parse_week(request)
+    return render(
+        request, "tracking/timesheet.html",
+        _timesheet_context(request, monday),
+    )
+
+
+@employee_required
+def timesheet_submit(request):
+    """GET = confirm step (week total + empty-day warning);
+    POST = submit. Empty days warn, never block."""
+    monday = _parse_week(request)
+    if request.method == "POST":
+        try:
+            services.submit_week(
+                request.employee, monday, actor_user=request.user
+            )
+            messages.success(
+                request, _("Week submitted for approval.")
+            )
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        return redirect(f"{reverse('timesheet')}?week={monday}")
+    context = _timesheet_context(request, monday)
+    context["empty_days"] = services.empty_days(request.employee, monday)
+    return render(request, "tracking/submit_confirm.html", context)
+
+
+@employee_required
+@require_POST
+def timesheet_withdraw(request):
+    monday = _parse_week(request)
+    try:
+        services.withdraw_week(
+            request.employee, monday, actor_user=request.user
+        )
+        messages.success(request, _("Submission withdrawn."))
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    return redirect(f"{reverse('timesheet')}?week={monday}")
+
+
+# ---------------------------------------------------------------- approvals
+
+def _approvals_actor(request):
+    """(employee, is_managerish) — superuser w/o profile is admin."""
+    profile = get_profile(request.user)
+    employee = profile.employee if profile else None
+    managerish = bool(
+        is_admin(request.user)
+        or (profile and profile.role in (
+            UserProfile.Role.ADMIN, UserProfile.Role.MANAGER))
+        or (employee and employee.direct_reports.exists())
+    )
+    return employee, managerish
+
+
+@login_required
+def approvals(request):
+    employee, managerish = _approvals_actor(request)
+    if not managerish:
+        raise PermissionDenied
+    workspace = WorkspaceSettings.get_solo()
+    pending = list(
+        services.decidable_submissions(employee, request.user)
+        .order_by("week_start", "employee__name")
+    )
+    if not workspace.approval_enabled and not pending:
+        # Approval off and nothing left to decide: no queue.
+        messages.info(request, _("Weekly approval is disabled."))
+        return redirect("dashboard")
+    for row in pending:
+        start, end = services.week_range(row.week_start)
+        row.week_total_seconds = services.total_seconds(
+            row.employee, start, end
+        )
+    decided = list(
+        services.visible_submissions(employee, request.user)
+        .filter(status__in=[
+            WeeklySubmission.Status.APPROVED,
+            WeeklySubmission.Status.REJECTED,
+        ])
+        .order_by("-decided_at")[:20]
+    )
+    return render(request, "tracking/approvals.html", {
+        "pending": pending,
+        "decided": decided,
+        "approval_enabled": workspace.approval_enabled,
+        "user_is_admin_actor": is_admin(request.user),
+    })
+
+
+@login_required
+def approval_detail(request, pk):
+    employee, managerish = _approvals_actor(request)
+    if not managerish:
+        raise PermissionDenied
+    submission = get_object_or_404(
+        WeeklySubmission.objects.select_related(
+            "employee", "employee__manager", "decided_by"
+        ),
+        pk=pk,
+    )
+    in_scope = services.visible_submissions(
+        employee, request.user
+    ).filter(pk=pk).exists()
+    if not in_scope and not services.can_decide(
+        employee, request.user, submission
+    ):
+        raise PermissionDenied
+    monday = submission.week_start
+    start, end = services.week_range(monday)
+    entries = list(
+        services.own_entries_overlapping(submission.employee, start, end)
+    )
+    for entry in entries:
+        entry.locked = entry.is_locked()
+    context = _week_context(monday)
+    context.update({
+        "submission": submission,
+        "rows": services.timesheet_rows(submission.employee, monday),
+        "daily_totals": services.daily_totals(
+            submission.employee, monday
+        ),
+        "week_total_seconds": services.total_seconds(
+            submission.employee, start, end
+        ),
+        "entries": entries,
+        "can_decide": (
+            submission.status == WeeklySubmission.Status.SUBMITTED
+            and services.can_decide(employee, request.user, submission)
+        ),
+        "user_is_admin_actor": is_admin(request.user),
+    })
+    return render(request, "tracking/approval_detail.html", context)
+
+
+@login_required
+@require_POST
+def approval_decide(request, pk):
+    employee, managerish = _approvals_actor(request)
+    if not managerish:
+        raise PermissionDenied
+    submission = get_object_or_404(WeeklySubmission, pk=pk)
+    approve = request.POST.get("decision") == "approve"
+    try:
+        services.decide_submission(
+            employee, submission, approve,
+            note=request.POST.get("note", ""),
+            actor_user=request.user,
+        )
+        messages.success(
+            request,
+            _("Week approved.") if approve else _("Week rejected."),
+        )
+        return redirect("approvals")
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect("approval_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def approval_unlock(request, pk):
+    employee, _managerish = _approvals_actor(request)
+    submission = get_object_or_404(WeeklySubmission, pk=pk)
+    try:
+        services.unlock_submission(
+            employee, submission,
+            note=request.POST.get("note", ""),
+            actor_user=request.user,
+        )
+        messages.success(request, _("Week unlocked."))
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    return redirect("approvals")
+
+
+@login_required
+@require_POST
+def approvals_bulk_close(request):
+    employee, _managerish = _approvals_actor(request)
+    try:
+        count = services.bulk_close_submissions(
+            employee, actor_user=request.user
+        )
+        messages.success(
+            request,
+            _("%(count)s pending submission(s) closed.") % {"count": count},
+        )
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    return redirect("approvals")

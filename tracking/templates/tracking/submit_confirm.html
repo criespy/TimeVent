@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n tracking_tags %}
+{% block title %}{% trans "Submit week" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header"><h2 class="page-title">{% trans "Submit week for approval" %}</h2></div>
+<div class="card mt-2"><div class="card-body">
+  <p>
+    {% blocktrans with monday=monday sunday=sunday %}Week {{ monday }} – {{ sunday }}{% endblocktrans %}<br>
+    {% trans "Week total" %}: <strong>{{ week_total_seconds|duration_hm }}</strong>
+  </p>
+  {% if empty_days %}
+  <div class="alert alert-warning" role="alert">
+    {% trans "These days have no entries:" %}
+    {% for day in empty_days %}{{ day|date:"l Y-m-d" }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    {% trans "You can still submit." %}
+  </div>
+  {% endif %}
+  <p class="text-muted">
+    {% trans "After submitting, this week's entries are locked until your manager decides. You can withdraw the submission before a decision." %}
+  </p>
+  <form method="post" action="{% url 'timesheet_submit' %}">
+    {% csrf_token %}
+    <input type="hidden" name="week" value="{{ monday|date:'Y-m-d' }}">
+    <button class="btn btn-primary" type="submit">{% trans "Submit week" %}</button>
+    <a class="btn btn-link" href="{% url 'timesheet' %}?week={{ monday|date:'Y-m-d' }}">{% trans "Cancel" %}</a>
+  </form>
+</div></div>
+{% endblock %}

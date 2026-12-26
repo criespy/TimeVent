@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load i18n tracking_tags %}
+{% block title %}{% trans "Approvals" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center gap-3">
+  <h2 class="page-title">{% trans "Approvals" %}</h2>
+  {% if user_is_admin_actor and pending %}
+  <form method="post" action="{% url 'approvals_bulk_close' %}" class="ms-auto"
+        onsubmit="return confirm('{% trans "Close all pending submissions as approved?" %}')">
+    {% csrf_token %}
+    <button class="btn btn-sm btn-outline-secondary" type="submit">
+      {% trans "Bulk-close pending" %}
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+{% if not approval_enabled %}
+<div class="alert alert-info" role="alert">
+  {% trans "Weekly approval is disabled. These submissions were made before it was turned off and can still be decided." %}
+</div>
+{% endif %}
+
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">{% trans "Waiting for decision" %}</h3></div>
+  {% if pending %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr>
+        <th>{% trans "Employee" %}</th>
+        <th>{% trans "Week" %}</th>
+        <th class="text-end">{% trans "Total" %}</th>
+        <th>{% trans "Submitted" %}</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+      {% for row in pending %}
+        <tr>
+          <td>{{ row.employee.name }}</td>
+          <td>{{ row.week_start|date:"Y-m-d" }} – {{ row.week_end|date:"Y-m-d" }}</td>
+          <td class="text-end fw-bold">{{ row.week_total_seconds|duration_hm }}</td>
+          <td>{{ row.submitted_at|date:"Y-m-d H:i" }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-primary" href="{% url 'approval_detail' row.pk %}">{% trans "Review" %}</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-muted">{% trans "Nothing waiting for your decision." %}</div>
+  {% endif %}
+</div>
+
+{% if decided %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">{% trans "Recently decided" %}</h3></div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr>
+        <th>{% trans "Employee" %}</th>
+        <th>{% trans "Week" %}</th>
+        <th>{% trans "Status" %}</th>
+        <th>{% trans "Decided by" %}</th>
+        <th>{% trans "Note" %}</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+      {% for row in decided %}
+        <tr>
+          <td>{{ row.employee.name }}</td>
+          <td>{{ row.week_start|date:"Y-m-d" }}</td>
+          <td>
+            <span class="badge {% if row.status == 'APPROVED' %}bg-green{% else %}bg-red{% endif %}">
+              {{ row.get_status_display }}
+            </span>
+          </td>
+          <td>{{ row.decided_by|default:"—" }}</td>
+          <td class="text-muted">{{ row.note }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'approval_detail' row.pk %}">{% trans "View" %}</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

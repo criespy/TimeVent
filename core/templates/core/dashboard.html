@@ -8,6 +8,25 @@
   <div class="text-muted">{{ role }}</div>
 </div>
 
+{% if reminder_unsubmitted %}
+<div class="alert alert-warning" role="alert">
+  {% blocktrans with week=reminder_unsubmitted %}Last week ({{ week }}) has not been submitted for approval.{% endblocktrans %}
+  <a href="{% url 'timesheet' %}?week={{ reminder_unsubmitted|date:'Y-m-d' }}">{% trans "Open timesheet" %}</a>
+</div>
+{% endif %}
+{% for submission in reminder_rejected %}
+<div class="alert alert-danger" role="alert">
+  {% blocktrans with week=submission.week_start %}Your week of {{ week }} was rejected{% endblocktrans %}{% if submission.note %}: {{ submission.note }}{% endif %}
+  <a href="{% url 'timesheet' %}?week={{ submission.week_start|date:'Y-m-d' }}">{% trans "Fix and resubmit" %}</a>
+</div>
+{% endfor %}
+{% if pending_approvals %}
+<div class="alert alert-info" role="alert">
+  {% blocktrans count counter=pending_approvals %}{{ counter }} submission is waiting for your decision.{% plural %}{{ counter }} submissions are waiting for your decision.{% endblocktrans %}
+  <a href="{% url 'approvals' %}">{% trans "Open approvals" %}</a>
+</div>
+{% endif %}
+
 {% if long_timer %}
 <div class="alert alert-warning" role="alert">
   {% trans "Your timer has been running over 12 hours — did you forget to stop it?" %}

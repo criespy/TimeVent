@@ -20,7 +20,10 @@ Built in slices:
   one-running-timer rules, assigned-only enforcement, my-entries page
   with daily totals, weekly timesheet grid, long-timer (>12 h) flag,
   dashboard with today/week totals.
-- [ ] Slice 3 — Submit/approve/reject, locking, reminders.
+- [x] **Slice 3 — Approval**: weekly submit/withdraw, manager queue
+  (approve/reject with note), week locking, admin unlock, approval
+  on/off toggle with grandfathering, bulk-close, in-app reminders,
+  copy-last-week rows.
 - [ ] Slice 4 — Team dashboard, reports, CSV/Excel export.
 - [ ] Slice 5 — Deploy (Docker + reverse proxy).
 
@@ -43,8 +46,37 @@ Built in slices:
 - Each entry snapshots the project hourly rate at creation, even
   while rates are disabled, so enabling rates later is correct for
   history. Rates are never displayed while disabled.
-- Weekly submission/approval and week locking arrive in Slice 3;
-  the timesheet grid is view-only until then.
+
+## Approval rules
+
+- With approval enabled, a member submits a week from the timesheet
+  (confirm step shows the week total; empty days warn, never block).
+  The current week may be submitted; future and empty weeks cannot.
+  Submitted/approved weeks lock: no edit/delete/manual-create, and no
+  timer start/switch/continue inside the locked week. Stopping a
+  timer that started before the lock always works. A member may
+  withdraw a submitted week before a decision; rejection (note
+  required) reopens the week for fixing and resubmitting.
+- The direct manager decides; employees without a manager go to the
+  admin pool. Nobody approves their own week — except an admin with
+  no manager, whose self-approval is audited like every decision.
+  First decision wins; deciding twice errors cleanly.
+- An admin may edit/delete locked entries and unlock an approved
+  week back to draft (note required); both are audited. Managers
+  cannot edit other people's entries.
+- Approval can be disabled in workspace settings: no submit button,
+  no queue, no status, entries stay editable. Submissions made
+  before disabling stay decidable, and an admin can bulk-close them
+  as approved. Toggling approval back on takes effect from the next
+  Monday (`approval_effective_from`, shown on the settings page):
+  weeks before the current week become read-only history, the
+  current week stays editable but needs no submission, and approval
+  applies from the effective Monday. A fresh install has approval on
+  with no effective date, so it applies to all weeks.
+- Reminders are in-app only: unsubmitted last week and rejected
+  weeks on the member dashboard, pending count for managers.
+- "Copy last week's rows" on the timesheet shows last week's
+  project/task rows with zero hours; it creates no entries.
 
 ## Local development
 
@@ -104,9 +136,10 @@ quick local test.
   console home, auth glue, language/theme switching.
 - `projects/` — clients, projects (+ member assignment), tasks, tags,
   assigned-only visibility helpers (`Project.objects.visible_to(...)`).
-- `tracking/` — time entries, timer/manual-entry service layer
-  (`tracking/services.py`, all overlap/assignment rules), entries and
-  timesheet pages, running-timer bar context processor.
+- `tracking/` — time entries and weekly submissions, service layer
+  (`tracking/services.py`, all overlap/assignment/locking/approval
+  rules), entries/timesheet/approvals pages, timer-bar context
+  processor.
 - `locale/id/` — Bahasa Indonesia catalogue. After editing the `.po`,
   run `python tools/compile_messages.py` (no GNU gettext needed).
 - `static/tabler/` — vendored Tabler 1.8.1 (MIT, see file headers).

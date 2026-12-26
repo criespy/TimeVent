@@ -261,8 +261,8 @@ class TotalsTests(TrackingBase):
         self.assertEqual(response.context["daily_totals"][0], 7200)
         self.assertEqual(response.context["daily_totals"][2], 5400)
         self.assertContains(response, "Alpha")
-        # No submit yet (Slice 3).
-        self.assertNotContains(response, "Submit")
+        # Slice 3: submit is available (approval on by default).
+        self.assertContains(response, "Submit week")
 
 
 class ViewTests(TrackingBase):

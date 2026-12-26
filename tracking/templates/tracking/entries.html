@@ -10,6 +10,14 @@
   </span>
 </div>
 
+{% if approval_enabled and week_status == 'SUBMITTED' %}
+<div class="alert alert-warning" role="alert">{% trans "This week is submitted for approval; its entries are locked." %}</div>
+{% elif approval_enabled and week_status == 'APPROVED' %}
+<div class="alert alert-success" role="alert">{% trans "This week is approved; its entries are locked." %}</div>
+{% elif week_grandfathered %}
+<div class="alert alert-info" role="alert">{% trans "This week is before approval took effect: read-only history." %}</div>
+{% endif %}
+
 {% if long_timer %}
 <div class="alert alert-warning" role="alert">
   {% trans "Your timer has been running over 12 hours — did you forget to stop it?" %}
@@ -58,6 +66,9 @@
               {% if entry.billable %}
                 <span class="badge bg-blue-lt">{% trans "Billable" %}</span>
               {% endif %}
+              {% if entry.locked %}
+                <span class="badge bg-secondary">{% trans "Locked" %}</span>
+              {% endif %}
             </div>
           </td>
           <td class="text-end text-nowrap">
@@ -70,6 +81,7 @@
               </button>
             </form>
             {% endif %}
+            {% if not entry.locked or user_is_admin %}
             <a class="btn btn-sm btn-outline-secondary"
                href="{% url 'entry_edit' entry.pk %}">{% trans "Edit" %}</a>
             <form method="post" action="{% url 'entry_delete' entry.pk %}" class="d-inline"
@@ -79,6 +91,7 @@
                 {% trans "Delete" %}
               </button>
             </form>
+            {% endif %}
           </td>
         </tr>
       {% endfor %}

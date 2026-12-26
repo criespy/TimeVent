@@ -3,6 +3,7 @@
 {% block title %}{{ title }} · {{ workspace.app_name }}{% endblock %}
 {% block content %}
 <div class="page-header"><h2 class="page-title">{{ title }}</h2></div>
+{% if form_note %}<div class="alert alert-info">{{ form_note }}</div>{% endif %}
 <div class="card mt-2"><div class="card-body">
   <form method="post" {% if multipart %}enctype="multipart/form-data"{% endif %}>
     {% csrf_token %}

@@ -10,6 +10,51 @@
   </span>
 </div>
 
+{% if approval_enabled %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <span>{% trans "Status" %}:
+    <span class="badge {% if week_status == 'APPROVED' %}bg-green{% elif week_status == 'SUBMITTED' %}bg-yellow{% elif week_status == 'REJECTED' %}bg-red{% else %}bg-secondary{% endif %}">{{ status_label }}</span>
+  </span>
+  {% if submission and submission.note %}
+    <span class="text-muted">{{ submission.note }}</span>
+  {% endif %}
+  {% if week_grandfathered %}
+    <span class="text-muted">{% trans "This week is before approval took effect: read-only history, no submission needed." %}</span>
+  {% elif not approval_applies and approval_effective_from %}
+    <span class="text-muted">{% blocktrans with date=approval_effective_from %}Approval starts {{ date }}; this week stays editable and needs no submission.{% endblocktrans %}</span>
+  {% endif %}
+  <span class="ms-auto d-flex gap-2">
+    {% if copy_previous %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'timesheet' %}?week={{ monday|date:'Y-m-d' }}">{% trans "Hide last week's rows" %}</a>
+    {% else %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'timesheet' %}?week={{ monday|date:'Y-m-d' }}&copy=1">{% trans "Copy last week's rows" %}</a>
+    {% endif %}
+    {% if can_submit %}
+      <a class="btn btn-sm btn-primary" href="{% url 'timesheet_submit' %}?week={{ monday|date:'Y-m-d' }}">
+        {% if week_status == 'REJECTED' %}{% trans "Resubmit week" %}{% else %}{% trans "Submit week" %}{% endif %}
+      </a>
+    {% endif %}
+    {% if can_withdraw %}
+      <form method="post" action="{% url 'timesheet_withdraw' %}" class="d-inline">
+        {% csrf_token %}
+        <input type="hidden" name="week" value="{{ monday|date:'Y-m-d' }}">
+        <button class="btn btn-sm btn-outline-warning" type="submit">{% trans "Withdraw submission" %}</button>
+      </form>
+    {% endif %}
+  </span>
+</div>
+{% else %}
+<div class="d-flex mb-3">
+  <span class="ms-auto">
+    {% if copy_previous %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'timesheet' %}?week={{ monday|date:'Y-m-d' }}">{% trans "Hide last week's rows" %}</a>
+    {% else %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'timesheet' %}?week={{ monday|date:'Y-m-d' }}&copy=1">{% trans "Copy last week's rows" %}</a>
+    {% endif %}
+  </span>
+</div>
+{% endif %}
+
 <div class="card">
   <div class="table-responsive">
     <table class="table table-vcenter card-table">

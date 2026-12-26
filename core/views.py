@@ -38,7 +38,40 @@ def dashboard(request):
     day_start, day_end = tracking_services.day_range(today)
     week_start, week_end = tracking_services.week_range(monday)
     running = tracking_services.running_entry(employee)
+    # In-app approval reminders (proposal §3.4).
+    from datetime import timedelta
+
+    from tracking.models import WeeklySubmission
+
+    workspace = WorkspaceSettings.get_solo()
+    last_monday = monday - timedelta(days=7)
+    reminder_unsubmitted = None
+    reminder_rejected = []
+    pending_approvals = 0
+    if employee:
+        if tracking_services.approval_applies(last_monday, workspace):
+            status = tracking_services.week_status(employee, last_monday)
+            if status in (WeeklySubmission.Status.DRAFT,
+                          WeeklySubmission.Status.REJECTED):
+                start, end = tracking_services.week_range(last_monday)
+                # Only nag when there is something to submit.
+                if tracking_services.total_seconds(
+                    employee, start, end
+                ) > 0:
+                    reminder_unsubmitted = last_monday
+        reminder_rejected = list(
+            WeeklySubmission.objects.filter(
+                employee=employee,
+                status=WeeklySubmission.Status.REJECTED,
+            ).order_by("-week_start")[:3]
+        )
+        pending_approvals = tracking_services.decidable_submissions(
+            employee, request.user
+        ).count()
     context = {
+        "reminder_unsubmitted": reminder_unsubmitted,
+        "reminder_rejected": reminder_rejected,
+        "pending_approvals": pending_approvals,
         "employee": employee,
         "role": profile.get_role_display() if profile else _("Superuser"),
         "my_projects": (
@@ -238,13 +271,28 @@ def user_edit(request, pk):
 
 @admin_required
 def settings_edit(request):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
     workspace = WorkspaceSettings.get_solo()
     before = (workspace.approval_enabled, workspace.rates_enabled)
     form = WorkspaceSettingsForm(
         request.POST or None, request.FILES or None, instance=workspace
     )
     if request.method == "POST" and form.is_valid():
-        workspace = form.save()
+        workspace = form.save(commit=False)
+        # Toggling approval ON takes effect next Monday; earlier
+        # weeks become read-only history (proposal §3.4). Toggling
+        # off keeps the date stored but inactive; toggling on again
+        # recomputes it. Saving with approval already on changes
+        # nothing.
+        if workspace.approval_enabled and not before[0]:
+            today = timezone.localdate()
+            monday = today - timedelta(days=today.weekday())
+            workspace.approval_effective_from = monday + timedelta(days=7)
+        workspace.save()
+        form.save_m2m()
         after = (workspace.approval_enabled, workspace.rates_enabled)
         summary = ""
         if before != after:
@@ -252,12 +300,26 @@ def settings_edit(request):
                 f"approval {before[0]}->{after[0]}, "
                 f"rates {before[1]}->{after[1]}"
             )
+            if workspace.approval_enabled and \
+                    workspace.approval_effective_from:
+                summary += (
+                    f", approval effective from "
+                    f"{workspace.approval_effective_from:%Y-%m-%d}"
+                )
         audit.record(request.user, "settings.update", workspace, summary)
         messages.success(request, _("Settings saved."))
         return redirect("console_settings")
+    form_note = ""
+    if workspace.approval_enabled and workspace.approval_effective_from:
+        form_note = _(
+            "Weekly approval applies from %(date)s. Earlier weeks are "
+            "read-only history for members."
+        ) % {"date": workspace.approval_effective_from}
+    elif workspace.approval_enabled:
+        form_note = _("Weekly approval applies to all weeks.")
     return render(request, "core/form_page.html",
                   {"form": form, "title": _("Workspace settings"),
-                   "multipart": True})
+                   "multipart": True, "form_note": form_note})
 
 
 @admin_required

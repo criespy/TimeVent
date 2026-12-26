@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load i18n tracking_tags %}
+{% block title %}{% trans "Approvals" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center gap-3">
+  <h2 class="page-title">
+    {{ submission.employee.name }} ·
+    {{ submission.week_start|date:"Y-m-d" }} – {{ submission.week_end|date:"Y-m-d" }}
+  </h2>
+  <span class="badge {% if submission.status == 'APPROVED' %}bg-green{% elif submission.status == 'SUBMITTED' %}bg-yellow{% elif submission.status == 'REJECTED' %}bg-red{% else %}bg-secondary{% endif %}">
+    {{ submission.get_status_display }}
+  </span>
+  <span class="ms-auto text-muted">
+    {% trans "Week total" %}: <strong>{{ week_total_seconds|duration_hm }}</strong>
+  </span>
+</div>
+
+{% if submission.note %}
+<div class="alert alert-info">{{ submission.note }}</div>
+{% endif %}
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>{% trans "Project / task" %}</th>
+          {% for day in days %}
+          <th class="text-end">{{ day|date:"D" }}<br>
+            <span class="text-muted">{{ day|date:"m-d" }}</span></th>
+          {% endfor %}
+          <th class="text-end">{% trans "Total" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>
+            <span class="badge" style="background-color: {{ row.project.colour }}">&nbsp;</span>
+            {{ row.project.name }}{% if row.task %} / {{ row.task.name }}{% endif %}
+          </td>
+          {% for cell in row.cells %}
+          <td class="text-end">{% if cell %}{{ cell|duration_hm }}{% else %}–{% endif %}</td>
+          {% endfor %}
+          <td class="text-end fw-bold">{{ row.total_seconds|duration_hm }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="text-muted">{% trans "No entries this week." %}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>{% trans "Daily total" %}</th>
+          {% for total in daily_totals %}
+          <th class="text-end">{{ total|duration_hm }}</th>
+          {% endfor %}
+          <th class="text-end">{{ week_total_seconds|duration_hm }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">{% trans "Entries" %}</h3></div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <tbody>
+      {% for entry in entries %}
+        <tr>
+          <td class="text-nowrap">{{ entry.started_at|date:"Y-m-d H:i" }} –
+            {% if entry.ended_at %}{{ entry.ended_at|date:"H:i" }}
+            {% else %}<span class="badge bg-green">{% trans "Running" %}</span>{% endif %}
+          </td>
+          <td class="text-nowrap fw-bold">{{ entry.duration|duration_hm }}</td>
+          <td>
+            {{ entry.description|default:_("No description") }}
+            <div class="text-muted">
+              {{ entry.project.name }}{% if entry.task %} / {{ entry.task.name }}{% endif %}
+              {% if entry.billable %}<span class="badge bg-blue-lt">{% trans "Billable" %}</span>{% endif %}
+              {% if entry.locked %}<span class="badge bg-secondary">{% trans "Locked" %}</span>{% endif %}
+            </div>
+          </td>
+          {% if user_is_admin_actor %}
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'entry_edit' entry.pk %}">{% trans "Edit" %}</a>
+          </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td class="text-muted">{% trans "No entries." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if can_decide %}
+<div class="card mb-3"><div class="card-body">
+  <form method="post" action="{% url 'approval_decide' submission.pk %}">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label" for="note">{% trans "Note" %}
+        <span class="text-muted">({% trans "required when rejecting" %})</span>
+      </label>
+      <textarea class="form-control" id="note" name="note" rows="2"></textarea>
+    </div>
+    <button class="btn btn-success" type="submit" name="decision" value="approve">{% trans "Approve" %}</button>
+    <button class="btn btn-outline-danger" type="submit" name="decision" value="reject">{% trans "Reject" %}</button>
+    <a class="btn btn-link" href="{% url 'approvals' %}">{% trans "Back" %}</a>
+  </form>
+</div></div>
+{% endif %}
+
+{% if user_is_admin_actor and submission.status == 'APPROVED' %}
+<div class="card mb-3"><div class="card-body">
+  <form method="post" action="{% url 'approval_unlock' submission.pk %}">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label" for="unlock-note">{% trans "Unlock note" %}</label>
+      <input class="form-control" id="unlock-note" name="note" required>
+    </div>
+    <button class="btn btn-outline-warning" type="submit">{% trans "Unlock week" %}</button>
+  </form>
+</div></div>
+{% endif %}
+{% endblock %}
