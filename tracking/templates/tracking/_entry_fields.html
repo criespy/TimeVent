@@ -1,0 +1,90 @@
+{% load i18n %}
+{% if form.non_field_errors %}
+<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+{% endif %}
+<div class="row g-2">
+  <div class="col-12 col-md-6">
+    <label class="form-label" for="id_description">{% trans "Description" %}</label>
+    {{ form.description }}
+    {{ form.description.errors }}
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label" for="entry-project">{% trans "Project" %}</label>
+    <select name="project" id="entry-project" class="form-select" required>
+      <option value="">{% trans "— choose project —" %}</option>
+      {% for project in form.fields.project.queryset %}
+      <option value="{{ project.pk }}"
+              data-billable="{% if project.billable_default %}1{% else %}0{% endif %}"
+              {% if form.project.value|stringformat:"s" == project.pk|stringformat:"s" %}selected{% endif %}>
+        {{ project.name }}
+      </option>
+      {% endfor %}
+    </select>
+    {{ form.project.errors }}
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label" for="entry-task">{% trans "Task" %}</label>
+    <select name="task" id="entry-task" class="form-select">
+      <option value="">{% trans "— no task —" %}</option>
+      {% for task in form.fields.task.queryset %}
+      <option value="{{ task.pk }}" data-project="{{ task.project_id }}"
+              {% if form.task.value|stringformat:"s" == task.pk|stringformat:"s" %}selected{% endif %}>
+        {{ task.name }}
+      </option>
+      {% endfor %}
+    </select>
+    {{ form.task.errors }}
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label" for="id_started_at">{% trans "Start" %}</label>
+    {{ form.started_at }}
+    {{ form.started_at.errors }}
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label" for="id_ended_at">{% trans "End" %}</label>
+    {{ form.ended_at }}
+    <div class="form-hint">{{ form.ended_at.help_text }}</div>
+    {{ form.ended_at.errors }}
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label" for="id_duration">{% trans "Duration" %}</label>
+    {{ form.duration }}
+    <div class="form-hint">{{ form.duration.help_text }}</div>
+    {{ form.duration.errors }}
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label">{% trans "Tags" %}</label>
+    <div>{{ form.tags }}</div>
+    {{ form.tags.errors }}
+  </div>
+  <div class="col-auto d-flex align-items-end">
+    <label class="form-check">
+      {{ form.billable }}
+      <span class="form-check-label">{% trans "Billable" %}</span>
+    </label>
+  </div>
+</div>
+<script>
+(function () {
+  var project = document.getElementById("entry-project");
+  var task = document.getElementById("entry-task");
+  if (!project || !task) return;
+  var sync = function () {
+    Array.prototype.forEach.call(task.options, function (opt) {
+      if (!opt.value) return;
+      opt.hidden = opt.dataset.project !== project.value;
+      if (opt.hidden && opt.selected) task.value = "";
+    });
+  };
+  project.addEventListener("change", function () {
+    sync();
+    var billable = document.querySelector(
+      '#entry-form input[name="billable"]');
+    var chosen = project.options[project.selectedIndex];
+    if (billable && chosen && chosen.dataset.billable !== undefined) {
+      billable.checked = chosen.dataset.billable === "1";
+    }
+  });
+  sync();
+})();
+</script>

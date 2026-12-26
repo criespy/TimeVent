@@ -439,3 +439,210 @@ msgstr "— internal (tanpa klien) —"
 
 msgid "— no manager —"
 msgstr "— tanpa manajer —"
+
+msgid "A manual entry cannot be longer than 24 hours."
+msgstr "Catatan manual tidak boleh lebih dari 24 jam."
+
+msgid "Add entry"
+msgstr "Tambah catatan"
+
+msgid "Choose a project."
+msgstr "Pilih proyek."
+
+msgid "Continue"
+msgstr "Lanjutkan"
+
+msgid "Could not start the timer."
+msgstr "Timer tidak dapat dimulai."
+
+msgid "Daily total"
+msgstr "Total harian"
+
+msgid "Delete"
+msgstr "Hapus"
+
+msgid "Delete this entry?"
+msgstr "Hapus catatan ini?"
+
+msgid "Description"
+msgstr "Deskripsi"
+
+msgid "Duration"
+msgstr "Durasi"
+
+msgid "Duration must be positive."
+msgstr "Durasi harus positif."
+
+msgid "Edit entry"
+msgstr "Ubah catatan"
+
+msgid "End"
+msgstr "Selesai"
+
+msgid "End must be after start."
+msgstr "Waktu selesai harus setelah waktu mulai."
+
+msgid "Ended at"
+msgstr "Selesai pada"
+
+msgid "Enter duration as hours, e.g. 1.5 or 1:30."
+msgstr "Masukkan durasi dalam jam, misalnya 1.5 atau 1:30."
+
+msgid "Entries cannot end in the future."
+msgstr "Catatan tidak boleh berakhir di masa depan."
+
+msgid "Entry added."
+msgstr "Catatan ditambahkan."
+
+msgid "Entry deleted."
+msgstr "Catatan dihapus."
+
+msgid "Entry updated."
+msgstr "Catatan diperbarui."
+
+msgid "Give an end time or a duration for a manual entry."
+msgstr "Isi waktu selesai atau durasi untuk catatan manual."
+
+msgid "Hours as 1.5 or 1:30, instead of an end time."
+msgstr "Jam dalam format 1.5 atau 1:30, sebagai pengganti waktu selesai."
+
+msgid "Leave empty for a running entry, or use duration."
+msgstr "Kosongkan untuk catatan berjalan, atau gunakan durasi."
+
+msgid "Link an employee"
+msgstr "Tautkan karyawan"
+
+msgid "Manual"
+msgstr "Manual"
+
+msgid "My entries"
+msgstr "Catatan saya"
+
+msgid "Next week"
+msgstr "Minggu berikutnya"
+
+msgid "No description"
+msgstr "Tanpa deskripsi"
+
+msgid "No entries this week."
+msgstr "Tidak ada catatan minggu ini."
+
+msgid "No entries yet. Start the timer above or add an entry manually."
+msgstr "Belum ada catatan. Mulai timer di atas atau tambah catatan manual."
+
+msgid "No entries."
+msgstr "Tidak ada catatan."
+
+msgid "No timer is running."
+msgstr "Tidak ada timer yang berjalan."
+
+msgid "Overlaps with \"%(project)s\" (%(start)s – %(end)s)."
+msgstr "Bertabrakan dengan \"%(project)s\" (%(start)s – %(end)s)."
+
+msgid "Previous week"
+msgstr "Minggu sebelumnya"
+
+msgid "Project \"%(project)s\" is archived and cannot be tracked."
+msgstr "Proyek \"%(project)s\" sudah diarsipkan dan tidak dapat dicatat."
+
+msgid "Project / task"
+msgstr "Proyek / tugas"
+
+msgid "Rate snapshot"
+msgstr "Tarif tersimpan"
+
+msgid "Recent entries"
+msgstr "Catatan terakhir"
+
+msgid "Running"
+msgstr "Berjalan"
+
+msgid "Running over 12 hours — did you forget to stop it?"
+msgstr "Berjalan lebih dari 12 jam — lupa menghentikannya?"
+
+msgid "Source"
+msgstr "Sumber"
+
+msgid "Start"
+msgstr "Mulai"
+
+msgid "Started at"
+msgstr "Mulai pada"
+
+msgid "Stop"
+msgstr "Berhenti"
+
+msgid "Stopped"
+msgstr "Berhenti"
+
+msgid "Task \"%(task)s\" is not active."
+msgstr "Tugas \"%(task)s\" tidak aktif."
+
+msgid "That task does not belong to the chosen project."
+msgstr "Tugas itu bukan bagian dari proyek yang dipilih."
+
+msgid "This entry is locked."
+msgstr "Catatan ini terkunci."
+
+msgid "This week"
+msgstr "Minggu ini"
+
+msgid "Time entries"
+msgstr "Catatan waktu"
+
+msgid "Time entry"
+msgstr "Catatan waktu"
+
+msgid "Timer"
+msgstr "Timer"
+
+msgid "Timer started."
+msgstr "Timer dimulai."
+
+msgid "Timer stopped."
+msgstr "Timer dihentikan."
+
+msgid "Timesheet"
+msgstr "Lembar waktu"
+
+msgid "Today"
+msgstr "Hari ini"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Tracking"
+msgstr "Pencatatan waktu"
+
+msgid "Week total"
+msgstr "Total minggu"
+
+msgid "What are you working on?"
+msgstr "Sedang mengerjakan apa?"
+
+msgid "You are not assigned to project \"%(project)s\"."
+msgstr "Anda tidak ditugaskan ke proyek \"%(project)s\"."
+
+msgid "You are not assigned to task \"%(task)s\"."
+msgstr "Anda tidak ditugaskan ke tugas \"%(task)s\"."
+
+msgid "You can only change your own entries."
+msgstr "Anda hanya dapat mengubah catatan sendiri."
+
+msgid "You can only continue your own entries."
+msgstr "Anda hanya dapat melanjutkan catatan sendiri."
+
+msgid "Your login is not linked to an employee yet, so time tracking is unavailable."
+msgstr "Login Anda belum tertaut ke karyawan, sehingga pencatatan waktu belum tersedia."
+
+msgid "Your timer has been running over 12 hours — did you forget to stop it?"
+msgstr "Timer Anda berjalan lebih dari 12 jam — lupa menghentikannya?"
+
+msgid "running"
+msgstr "berjalan"
+
+msgid "— choose project —"
+msgstr "— pilih proyek —"
+
+msgid "— no task —"
+msgstr "— tanpa tugas —"

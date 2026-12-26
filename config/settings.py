@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core",
     "projects",
+    "tracking",
 ]
 # Deliberately no django.contrib.admin: TimeVent ships its own console.
 
@@ -74,6 +75,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.i18n",
                 "core.context_processors.workspace",
+                "tracking.context_processors.timer",
             ],
         },
     },

@@ -26,8 +26,18 @@ User = get_user_model()
 
 @login_required
 def dashboard(request):
+    from django.utils import timezone
+
+    from tracking import services as tracking_services
+    from tracking.models import TimeEntry
+
     profile = get_profile(request.user)
     employee = profile.employee if profile else None
+    today = timezone.localdate()
+    monday = tracking_services.week_start(today)
+    day_start, day_end = tracking_services.day_range(today)
+    week_start, week_end = tracking_services.week_range(monday)
+    running = tracking_services.running_entry(employee)
     context = {
         "employee": employee,
         "role": profile.get_role_display() if profile else _("Superuser"),
@@ -40,6 +50,22 @@ def dashboard(request):
         "active_tasks": (
             Task.objects.visible_to(employee).active().count()
             if employee else Task.objects.active().count()
+        ),
+        "today_seconds": (
+            tracking_services.total_seconds(employee, day_start, day_end)
+            if employee else 0
+        ),
+        "week_seconds": (
+            tracking_services.total_seconds(employee, week_start, week_end)
+            if employee else 0
+        ),
+        "running_entry": running,
+        "long_timer": bool(running and running.is_long_running),
+        "recent_entries": (
+            TimeEntry.objects.filter(employee=employee)
+            .select_related("project", "task")
+            .prefetch_related("tags")[:5]
+            if employee else []
         ),
     }
     return render(request, "core/dashboard.html", context)

@@ -1,0 +1,12 @@
+{% load i18n %}
+<div class="d-flex flex-wrap align-items-center gap-2">
+  <a class="btn btn-outline-secondary btn-sm"
+     href="{% url nav_url %}?week={{ prev_week }}">&larr; {% trans "Previous week" %}</a>
+  <span class="fw-bold">{{ monday|date:"Y-m-d" }} – {{ sunday|date:"Y-m-d" }}</span>
+  <a class="btn btn-outline-secondary btn-sm"
+     href="{% url nav_url %}?week={{ next_week }}">{% trans "Next week" %} &rarr;</a>
+  {% if not is_current_week %}
+  <a class="btn btn-outline-primary btn-sm"
+     href="{% url nav_url %}?week={{ this_week }}">{% trans "This week" %}</a>
+  {% endif %}
+</div>

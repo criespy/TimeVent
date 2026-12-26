@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n tracking_tags %}
+{% block title %}{% trans "Timesheet" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header d-print-none d-flex flex-wrap align-items-center gap-3">
+  <h2 class="page-title">{% trans "Timesheet" %}</h2>
+  {% include "tracking/_week_nav.html" with nav_url="timesheet" %}
+  <span class="ms-auto text-muted">
+    {% trans "Week total" %}: <strong>{{ week_total_seconds|duration_hm }}</strong>
+  </span>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead>
+        <tr>
+          <th>{% trans "Project / task" %}</th>
+          {% for day in days %}
+          <th class="text-end">{{ day|date:"D" }}<br>
+            <span class="text-muted">{{ day|date:"m-d" }}</span></th>
+          {% endfor %}
+          <th class="text-end">{% trans "Total" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>
+            <span class="badge" style="background-color: {{ row.project.colour }}">&nbsp;</span>
+            {{ row.project.name }}{% if row.task %} / {{ row.task.name }}{% endif %}
+          </td>
+          {% for cell in row.cells %}
+          <td class="text-end">{% if cell %}{{ cell|duration_hm }}{% else %}–{% endif %}</td>
+          {% endfor %}
+          <td class="text-end fw-bold">{{ row.total_seconds|duration_hm }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="text-muted">{% trans "No entries this week." %}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>{% trans "Daily total" %}</th>
+          {% for total in daily_totals %}
+          <th class="text-end">{{ total|duration_hm }}</th>
+          {% endfor %}
+          <th class="text-end">{{ week_total_seconds|duration_hm }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% endblock %}

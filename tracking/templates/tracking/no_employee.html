@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+<div class="alert alert-warning" role="alert">
+  {% trans "Your login is not linked to an employee yet, so time tracking is unavailable." %}
+  {% if user_is_admin %}
+    <a href="{% url 'console_user_add' %}">{% trans "Link an employee" %}</a>
+  {% endif %}
+</div>
+{% endblock %}

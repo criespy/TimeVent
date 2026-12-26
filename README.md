@@ -15,10 +15,36 @@ Built in slices:
   users (add/link accounts), clients/projects/tasks/tags with member
   assignment, workspace settings (branding, approval/rates toggles),
   audit log, en/id i18n, Tabler shell with dark/light theme.
-- [ ] Slice 2 — Timer, manual entries, weekly timesheet grid.
+- [x] **Slice 2 — Tracking**: running-timer bar on every page
+  (start/stop/switch/continue), manual entries, overlap and
+  one-running-timer rules, assigned-only enforcement, my-entries page
+  with daily totals, weekly timesheet grid, long-timer (>12 h) flag,
+  dashboard with today/week totals.
 - [ ] Slice 3 — Submit/approve/reject, locking, reminders.
-- [ ] Slice 4 — Dashboard, reports, CSV/Excel export.
+- [ ] Slice 4 — Team dashboard, reports, CSV/Excel export.
 - [ ] Slice 5 — Deploy (Docker + reverse proxy).
+
+## Tracking rules
+
+- One running timer per employee, enforced by a database constraint.
+  Starting a timer while one runs stops the old one atomically
+  (switching projects).
+- Entries of one employee never overlap; the error names the
+  conflicting entry. Adjacent entries (end = next start) are fine.
+- Only assigned, active projects can be tracked; a task with
+  assignees can only be tracked by them (admins: any active project).
+- Manual entries take start + end, or start + duration (`1.5` or
+  `1:30`). They may not end in the future (5-minute clock-skew
+  tolerance) and may not exceed 24 hours.
+- Entries crossing midnight or the week boundary are split across
+  days by actual overlap (Asia/Jakarta, Monday–Sunday weeks) in
+  daily/weekly totals and the timesheet grid.
+- A timer running over 12 hours is flagged, never auto-stopped.
+- Each entry snapshots the project hourly rate at creation, even
+  while rates are disabled, so enabling rates later is correct for
+  history. Rates are never displayed while disabled.
+- Weekly submission/approval and week locking arrive in Slice 3;
+  the timesheet grid is view-only until then.
 
 ## Local development
 
@@ -78,9 +104,9 @@ quick local test.
   console home, auth glue, language/theme switching.
 - `projects/` — clients, projects (+ member assignment), tasks, tags,
   assigned-only visibility helpers (`Project.objects.visible_to(...)`).
-- Two apps instead of one so Slice 2's time entries can land in their own
-  app without tangling identity/settings code; more apps than that would
-  be ceremony at this size.
+- `tracking/` — time entries, timer/manual-entry service layer
+  (`tracking/services.py`, all overlap/assignment rules), entries and
+  timesheet pages, running-timer bar context processor.
 - `locale/id/` — Bahasa Indonesia catalogue. After editing the `.po`,
   run `python tools/compile_messages.py` (no GNU gettext needed).
 - `static/tabler/` — vendored Tabler 1.8.1 (MIT, see file headers).

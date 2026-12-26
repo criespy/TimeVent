@@ -27,6 +27,12 @@
           <li class="nav-item">
             <a class="nav-link" href="{% url 'dashboard' %}">{% trans "Dashboard" %}</a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'entries' %}">{% trans "My entries" %}</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'timesheet' %}">{% trans "Timesheet" %}</a>
+          </li>
           {% if user_is_admin %}
           <li class="nav-item"><span class="nav-link disabled">{% trans "Console" %}</span></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'console_home' %}">{% trans "Overview" %}</a></li>
@@ -76,6 +82,7 @@
       </div>
     </header>
     {% endif %}
+    {% include "tracking/timer_bar.html" %}
     <div class="page-body">
       <div class="container-xl">
         {% for message in messages %}

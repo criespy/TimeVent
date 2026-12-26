@@ -1,0 +1,126 @@
+{% load i18n %}
+{% if user.is_authenticated %}
+<div class="container-xl mt-3">
+  {% if timer_employee %}
+    {% if running_entry %}
+    <div class="card {% if running_entry.is_long_running %}border-warning{% endif %}">
+      <div class="card-body py-2 d-flex flex-wrap align-items-center gap-3">
+        <span class="badge bg-green">{% trans "Running" %}</span>
+        <span class="fw-bold">{{ running_entry.description|default:_("No description") }}</span>
+        <span class="text-muted">
+          {{ running_entry.project.name }}{% if running_entry.task %} / {{ running_entry.task.name }}{% endif %}
+        </span>
+        <span class="h3 mb-0" id="timer-elapsed"
+              data-started="{{ running_entry.started_at|date:'U' }}">0:00:00</span>
+        {% if running_entry.is_long_running %}
+        <span class="badge bg-yellow text-dark">
+          {% trans "Running over 12 hours — did you forget to stop it?" %}
+        </span>
+        {% endif %}
+        <form method="post" action="{% url 'timer_stop' %}" class="ms-auto">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn btn-danger" type="submit">{% trans "Stop" %}</button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="card-body py-2">
+        <form method="post" action="{% url 'timer_start' %}"
+              class="row g-2 align-items-center" id="timer-start-form">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <div class="col-12 col-md-4">
+            {{ timer_form.description }}
+          </div>
+          <div class="col-6 col-md-3">
+            <select name="project" id="timer-project" class="form-select" required
+                    aria-label="{% trans 'Project' %}">
+              <option value="">{% trans "— choose project —" %}</option>
+              {% for project in timer_form.fields.project.queryset %}
+              <option value="{{ project.pk }}"
+                      data-billable="{% if project.billable_default %}1{% else %}0{% endif %}">
+                {{ project.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <select name="task" id="timer-task" class="form-select"
+                    aria-label="{% trans 'Task' %}">
+              <option value="">{% trans "— no task —" %}</option>
+              {% for task in timer_form.fields.task.queryset %}
+              <option value="{{ task.pk }}" data-project="{{ task.project_id }}">
+                {{ task.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <select name="tags" class="form-select" multiple size="1"
+                    aria-label="{% trans 'Tags' %}">
+              {% for tag in timer_form.fields.tags.queryset %}
+              <option value="{{ tag.pk }}">{{ tag.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-auto">
+            <label class="form-check mb-0">
+              {{ timer_form.billable }}
+              <span class="form-check-label">{% trans "Billable" %}</span>
+            </label>
+          </div>
+          <div class="col-auto ms-auto">
+            <button class="btn btn-success" type="submit">{% trans "Start" %}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="alert alert-warning mb-0" role="alert">
+      {% trans "Your login is not linked to an employee yet, so time tracking is unavailable." %}
+      {% if user_is_admin %}
+        <a href="{% url 'console_user_add' %}">{% trans "Link an employee" %}</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+<script>
+(function () {
+  var elapsed = document.getElementById("timer-elapsed");
+  if (elapsed) {
+    var started = parseInt(elapsed.dataset.started, 10) * 1000;
+    var tick = function () {
+      var s = Math.max(0, Math.floor((Date.now() - started) / 1000));
+      var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+      elapsed.textContent = h + ":" + String(m).padStart(2, "0") +
+                            ":" + String(sec).padStart(2, "0");
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+  var project = document.getElementById("timer-project");
+  var task = document.getElementById("timer-task");
+  if (project && task) {
+    var billable = document.querySelector(
+      '#timer-start-form input[name="billable"]');
+    var sync = function () {
+      var pid = project.value;
+      Array.prototype.forEach.call(task.options, function (opt) {
+        if (!opt.value) return;
+        opt.hidden = opt.dataset.project !== pid;
+        if (opt.hidden && opt.selected) task.value = "";
+      });
+      var chosen = project.options[project.selectedIndex];
+      if (billable && chosen && chosen.dataset.billable !== undefined) {
+        billable.checked = chosen.dataset.billable === "1";
+      }
+    };
+    project.addEventListener("change", sync);
+    sync();
+  }
+})();
+</script>
+{% endif %}
