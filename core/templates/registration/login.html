@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% trans "Log in" %} · {{ workspace.app_name }}{% endblock %}
 {% block content %}
 <div class="row justify-content-center mt-5">
@@ -7,8 +7,9 @@
     <div class="card">
       <div class="card-body">
         <h2 class="card-title text-center mb-4">
-          {% if workspace.logo %}<img src="{{ workspace.logo.url }}" alt="" height="36">
-          {% else %}{{ workspace.app_name }}{% endif %}
+          {% if workspace.logo %}<img src="{{ workspace.logo.url }}" alt="" width="64" height="64" style="object-fit:contain">
+          {% else %}<img src="{% static 'img/timevent-icon.svg' %}" alt="" width="64" height="64">{% endif %}
+          <span class="d-block mt-2">{{ workspace.app_name }}</span>
         </h2>
         {% if form.errors %}
           <div class="alert alert-danger">{% trans "Username or password is incorrect." %}</div>

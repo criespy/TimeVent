@@ -1,4 +1,8 @@
-# TimeVent
+<p align="center">
+  <img src="static/img/timevent-icon.svg" alt="expertpath.id TimeVent icon" width="128" height="128">
+</p>
+
+# expertpath.id TimeVent
 
 A self-hosted time tracker for internal teams: working hours per task and
 project, with weekly manager approval (toggleable), assigned-only project

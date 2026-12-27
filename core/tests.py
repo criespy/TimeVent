@@ -86,9 +86,12 @@ class SidebarLayoutTests(TestCase):
             "A Very Long Application Title That Wraps</span>",
         )
 
-    def test_no_logo_mark_and_title(self):
+    def test_no_logo_default_icon_and_title(self):
         response = self.client.get(reverse("dashboard"))
-        self.assertContains(response, "brand-mark")
+        self.assertContains(
+            response,
+            '<img class="brand-logo" src="/static/img/timevent-icon.svg"',
+        )
         self.assertContains(response, 'class="brand-title"')
 
     def test_menu_icons_member(self):
@@ -160,11 +163,14 @@ class SidebarLayoutTests(TestCase):
         self.client.logout()
         response = self.client.get(reverse("login"))
         self.assertContains(response, f'href="{workspace.logo.url}"')
-        # No logo: accent-dot data-URI fallback, no broken link.
+        # No logo: default icon fallback, no broken link.
         workspace.logo = None
         workspace.save()
         response = self.client.get(reverse("login"))
-        self.assertContains(response, 'rel="icon" href="data:image/svg+xml,')
+        self.assertContains(
+            response,
+            '<link rel="icon" href="/static/img/timevent-icon.svg" '
+            'type="image/svg+xml">')
 
     def test_login_page_has_no_sidebar(self):
         self.client.logout()
@@ -299,7 +305,7 @@ class SettingsTests(TestCase):
 
     def test_defaults(self):
         workspace = WorkspaceSettings.get_solo()
-        self.assertEqual(workspace.app_name, "TimeVent")
+        self.assertEqual(workspace.app_name, "expertpath.id TimeVent")
         self.assertTrue(workspace.approval_enabled)
         self.assertFalse(workspace.rates_enabled)
         self.assertEqual(workspace.default_language, "en")

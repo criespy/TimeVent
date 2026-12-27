@@ -1190,6 +1190,9 @@ msgstr "Pratinjau logo"
 msgid "Logo preview — also used as the favicon."
 msgstr "Pratinjau logo — juga dipakai sebagai favicon."
 
+msgid "Default icon"
+msgstr "Ikon bawaan"
+
 msgid "Tasks: %(complete)s/%(total)s completed (%(percent)s%%)"
 msgstr "Tugas: %(complete)s/%(total)s selesai (%(percent)s%%)"
 

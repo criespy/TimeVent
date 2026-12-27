@@ -112,7 +112,9 @@ class UserProfile(models.Model):
 class WorkspaceSettings(models.Model):
     """Singleton (pk=1): branding + feature toggles."""
 
-    app_name = models.CharField(_("App name"), max_length=100, default="TimeVent")
+    app_name = models.CharField(
+        _("App name"), max_length=100, default="expertpath.id TimeVent"
+    )
     primary_colour = models.CharField(
         _("Primary colour"), max_length=7, default="#0b3d5c"
     )
