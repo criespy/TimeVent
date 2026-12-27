@@ -63,6 +63,12 @@ def _assignee_ids(task):
 def _is_manager_of_assignee(task, employee):
     if employee is None:
         return False
+    # Use the prefetch cache when present (accordion renders every
+    # project's tasks; a query per task would be an N+1 blowup).
+    if "assignees" in getattr(task, "_prefetched_objects_cache", {}):
+        return any(
+            e.manager_id == employee.pk for e in task.assignees.all()
+        )
     return task.assignees.filter(manager=employee).exists()
 
 

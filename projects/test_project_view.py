@@ -340,3 +340,160 @@ class ManagerTaskCreateTests(ProjectViewBase):
         self.assertTrue(Task.objects.filter(
             project=self.secret, name="New Manager Task"
         ).exists())
+
+
+class ProjectAccordionTests(ProjectViewBase):
+    def test_accordion_markup_first_expanded_open_param(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("project_list"))
+        self.assertContains(response, 'id="projects-accordion"')
+        self.assertContains(response, "data-accordion-item")
+        self.assertContains(response, 'data-bs-toggle="collapse"')
+        self.assertContains(response, "data-accordion-search")
+        # First project (ERP, name order) expanded by default.
+        self.assertContains(
+            response,
+            f'id="project-body-{self.erp.pk}"\n'
+            '       class="accordion-collapse collapse show"',
+        )
+        self.assertNotContains(
+            response,
+            f'id="project-body-{self.reports_only.pk}"\n'
+            '       class="accordion-collapse collapse show"',
+        )
+        # All tasks inline + header filters per project table.
+        self.assertContains(response, "Bob Task")
+        self.assertContains(response, "Reports Task")
+        self.assertContains(
+            response, f'id="project-tasks-{self.erp.pk}"'
+        )
+        self.assertContains(
+            response,
+            f'data-filter-count-for="project-tasks-{self.erp.pk}"',
+        )
+        self.assertContains(response, "Open project")
+        # ?open= expands that project instead.
+        response = self.client.get(
+            reverse("project_list"), {"open": self.reports_only.pk}
+        )
+        self.assertContains(
+            response,
+            f'id="project-body-{self.reports_only.pk}"\n'
+            '       class="accordion-collapse collapse show"',
+        )
+
+    def test_member_accordion_scoping_no_add_form(self):
+        self.client.force_login(self.alice)
+        response = self.client.get(reverse("project_list"))
+        self.assertContains(response, "Alice Task")
+        self.assertContains(response, "Open Task")
+        self.assertNotContains(response, "Bob Task")
+        self.assertNotContains(
+            response,
+            reverse("project_task_add", args=[self.erp.pk]),
+        )
+        row = next(
+            r for r in response.context["summaries"]
+            if r["project"].pk == self.erp.pk
+        )
+        self.assertEqual(row["task_count"], 5)
+        self.assertIsNone(row["inline_form"])
+
+
+class InlineTaskAddTests(ProjectViewBase):
+    def post_inline(self, project, **extra):
+        prefix = f"p{project.pk}-"
+        data = {
+            prefix + "name": "Inline Task",
+            prefix + "start_date": TODAY.isoformat(),
+            prefix + "due_date": (TODAY + timedelta(days=5)).isoformat(),
+            prefix + "estimated_hours": "4.00",
+            prefix + "assignees": [self.alice_emp.pk],
+        }
+        data.update({prefix + k: v for k, v in extra.items()})
+        return self.client.post(
+            reverse("project_task_add", args=[project.pk]), data
+        )
+
+    def test_manager_add_redirects_expanded_and_audits(self):
+        from core.models import AuditLog
+
+        self.client.force_login(self.manager)
+        response = self.post_inline(self.erp)
+        self.assertRedirects(
+            response,
+            f"{reverse('project_list')}?open={self.erp.pk}"
+            f"#project-{self.erp.pk}",
+            fetch_redirect_response=False,
+        )
+        task = Task.objects.get(project=self.erp, name="Inline Task")
+        self.assertEqual(
+            list(task.assignees.values_list("pk", flat=True)),
+            [self.alice_emp.pk],
+        )
+        self.assertTrue(AuditLog.objects.filter(
+            action="task.create",
+            object_repr__contains="Inline Task",
+        ).exists())
+        response = self.client.get(
+            reverse("project_list"), {"open": self.erp.pk}
+        )
+        self.assertContains(response, "Inline Task")
+
+    def test_validation_error_rerenders_expanded_with_input(self):
+        self.client.force_login(self.manager)
+        response = self.post_inline(
+            self.reports_only,
+            due_date=(TODAY - timedelta(days=1)).isoformat(),
+            estimated_hours="0",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response, "Due date cannot be before start date."
+        )
+        self.assertContains(
+            response, "Estimated hours must be more than zero."
+        )
+        # Input preserved, that project expanded.
+        self.assertContains(response, 'value="Inline Task"')
+        self.assertContains(
+            response,
+            f'id="project-body-{self.reports_only.pk}"\n'
+            '       class="accordion-collapse collapse show"',
+        )
+        self.assertFalse(Task.objects.filter(
+            name="Inline Task"
+        ).exists())
+
+    def test_member_post_403(self):
+        self.client.force_login(self.alice)
+        response = self.post_inline(self.erp)
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Task.objects.filter(
+            name="Inline Task"
+        ).exists())
+
+    def test_manager_invisible_project_404(self):
+        self.client.force_login(self.manager)
+        response = self.post_inline(self.secret)
+        self.assertEqual(response.status_code, 404)
+
+    def test_manager_assignee_outside_scope_rejected(self):
+        self.client.force_login(self.manager)
+        response = self.post_inline(
+            self.erp, assignees=[self.outsider_emp.pk]
+        )
+        self.assertEqual(response.status_code, 200)  # form error
+        self.assertFalse(Task.objects.filter(
+            name="Inline Task"
+        ).exists())
+
+    def test_admin_add_any_project(self):
+        self.client.force_login(self.admin)
+        response = self.post_inline(
+            self.secret, assignees=[self.outsider_emp.pk]
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Task.objects.filter(
+            project=self.secret, name="Inline Task"
+        ).exists())

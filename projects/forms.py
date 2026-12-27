@@ -157,3 +157,31 @@ class TagForm(ColourMixin, forms.ModelForm):
 
     def clean_colour(self):
         return self.clean_colour_value(self.cleaned_data["colour"])
+
+
+class InlineTaskForm(TaskForm):
+    """TaskForm without the project field, for the inline add-task
+    form at the bottom of each project accordion on /projects/.
+    Same schedule validation as the console form."""
+
+    assignees = forms.ModelMultipleChoiceField(
+        label=_("Assignees"),
+        queryset=Employee.objects.filter(active=True),
+        required=False,
+        widget=forms.SelectMultiple(
+            attrs={"class": "form-select", "size": "3"}
+        ),
+        help_text=_(
+            "Leave empty to let any assigned project member track this task."
+        ),
+    )
+
+    class Meta(TaskForm.Meta):
+        fields = ["name", "start_date", "due_date", "estimated_hours"]
+
+    def save_for_project(self, project):
+        task = forms.ModelForm.save(self, commit=False)
+        task.project = project
+        task.save()
+        task.assignees.set(self.cleaned_data.get("assignees") or [])
+        return task

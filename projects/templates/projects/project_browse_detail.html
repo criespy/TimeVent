@@ -59,58 +59,7 @@
     <span class="text-muted ms-auto">{% trans "Showing" %}
       <span data-filter-count-for="project-tasks"></span></span>
   </div>
-  <div class="table-responsive">
-  <table class="table table-vcenter card-table" id="project-tasks"
-         data-table-filters data-no-results="{% trans 'No matching rows.' %}">
-  <thead>
-  <tr>
-    <th>{% trans "Task" %}</th>
-    <th>{% trans "Status" %}</th>
-    <th>{% trans "Assignees" %}</th>
-    <th>{% trans "Start date" %}</th>
-    <th>{% trans "Due date" %}</th>
-    <th class="text-end">{% trans "Estimate vs actual" %}</th>
-    <th>{% trans "Last activity" %}</th>
-    <th></th>
-  </tr>
-  <tr class="table-filter-row">
-    <th><input type="search" class="form-control form-control-sm"
-               data-filter-col="0" placeholder="{% trans 'Search' %}"
-               aria-label="{% trans 'Task' %}"></th>
-    <th>{% include "projects/_task_filter_selects.html" with col=1 %}</th>
-    <th><select class="form-select form-select-sm" data-filter-col="2"
-                aria-label="{% trans 'Assignees' %}">
-      <option value="">{% trans "All assignees" %}</option>
-      {% for e in assignees %}<option value="{{ e.name }}">{{ e.name }}</option>{% endfor %}
-    </select></th>
-    <th></th>
-    <th><input type="search" class="form-control form-control-sm"
-               data-filter-col="4" placeholder="YYYY-MM-DD"
-               aria-label="{% trans 'Due date' %}"></th>
-    <th></th><th></th><th></th>
-  </tr>
-  </thead>
-  <tbody>
-  {% for task in tasks %}
-  <tr>
-    <td>{{ task.name }}</td>
-    <td class="text-nowrap" data-filter-value="{{ task.derived_status }} {{ task.schedule_statuses|join:' ' }}">{% include "projects/_task_badges.html" %}</td>
-    <td>{% for e in task.assignees.all %}{{ e.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
-    <td class="text-nowrap">{{ task.start_date|date:"Y-m-d"|default:"—" }}</td>
-    <td class="text-nowrap">{{ task.due_date|date:"Y-m-d"|default:"—" }}</td>
-    <td class="text-end text-nowrap">
-      <span class="fw-bold">{{ task.actual_seconds|duration_hm }}</span>
-      {% if task.estimated_hours %}/ {{ task.estimated_hours }} {% trans "hours" %}
-        {% if task.estimate_percent is not None %}({{ task.estimate_percent }}%){% endif %}
-      {% endif %}
-    </td>
-    <td class="text-nowrap">{% if task.last_activity %}{{ task.last_activity|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
-    <td class="text-end text-nowrap">{% include "projects/_task_complete_button.html" %}</td>
-  </tr>
-  {% empty %}
-  <tr data-filter-skip><td colspan="8" class="text-muted">{% trans "No tasks yet." %}</td></tr>
-  {% endfor %}
-  </tbody></table></div>
+  {% include "projects/_project_task_table.html" with table_id="project-tasks" tasks=tasks assignees=assignees %}
 </div>
 
 <div class="row row-cards">

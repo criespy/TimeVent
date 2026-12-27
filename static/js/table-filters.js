@@ -102,9 +102,39 @@
     apply();
   }
 
+  /* Accordion search (Projects page): one search input filters
+   * [data-accordion-item] blocks by their data-search text. */
+  function initAccordionSearch() {
+    var input = document.querySelector("[data-accordion-search]");
+    var items = Array.prototype.slice.call(
+      document.querySelectorAll("[data-accordion-item]")
+    );
+    if (!items.length) return;
+    var countEl = document.querySelector("[data-accordion-count]");
+    var emptyEl = document.querySelector("[data-accordion-empty]");
+
+    function apply() {
+      var wanted = input ? normalize(input.value) : "";
+      var visible = 0;
+      items.forEach(function (item) {
+        var show =
+          !wanted ||
+          normalize(item.getAttribute("data-search")).indexOf(wanted) !== -1;
+        item.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+      if (countEl) countEl.textContent = visible + " / " + items.length;
+      if (emptyEl) emptyEl.style.display = visible === 0 ? "" : "none";
+    }
+
+    if (input) input.addEventListener("input", apply);
+    apply();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     document
       .querySelectorAll("table[data-table-filters]")
       .forEach(initTable);
+    initAccordionSearch();
   });
 })();

@@ -1165,3 +1165,12 @@ msgstr "Cari"
 
 msgid "Showing"
 msgstr "Menampilkan"
+
+msgid "No matching projects."
+msgstr "Tidak ada proyek yang cocok."
+
+msgid "Open project"
+msgstr "Buka proyek"
+
+msgid "Search projects"
+msgstr "Cari proyek"

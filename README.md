@@ -33,7 +33,9 @@ Built in slices:
   Complete) and schedule badges (On-track / Overrun / Overdue),
   mark-complete/reopen, employee + project cards on the manager
   dashboard.
-- [x] **Project view + header filters**: `/projects/` list and
+- [x] **Project view + header filters**: `/projects/` accordion
+  (expand a project to see its tasks with status badges, header
+  filters, and an inline add-task form for managers/admins) and
   `/projects/<id>/` detail for everyone (assigned-only; managers
   also see direct reports' projects) with task table, members panel
   and recent entries; lightweight client-side table header filters

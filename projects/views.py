@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
@@ -13,7 +14,10 @@ from core.permissions import admin_required, get_profile
 
 from . import project_summary, task_progress
 
-from .forms import BulkAssignForm, ClientForm, ProjectForm, TagForm, TaskForm
+from .forms import (
+    BulkAssignForm, ClientForm, InlineTaskForm, ProjectForm, TagForm,
+    TaskForm,
+)
 from .models import Client, Project, Tag, Task, TaskAssignee
 
 
@@ -147,14 +151,145 @@ def project_toggle_archive(request, pk):
 # also see their direct reports' projects). The console above stays
 # admin-only master data.
 
-@login_required
-def project_browse_list(request):
+def _inline_assignees(employee, admin, project):
+    """Who a manager/admin may assign inline: admin = any active
+    employee; manager = self + direct reports + this project's
+    members (same scoping as console task-create, narrowed to the
+    one project)."""
+    from django.db.models import Q
+
+    if admin:
+        return Employee.objects.filter(active=True)
+    return Employee.objects.filter(
+        Q(pk=employee.pk) | Q(manager=employee)
+        | Q(projects=project),
+        active=True,
+    ).distinct()
+
+
+def _inline_task_form(employee, admin, project, data=None):
+    # Unique prefix per project: many forms share the accordion page.
+    form = InlineTaskForm(data, prefix=f"p{project.pk}")
+    form.fields["assignees"].queryset = _inline_assignees(
+        employee, admin, project
+    )
+    return form
+
+
+def _project_browse_list_response(request, open_pk=None,
+                                  bound_forms=None):
+    """Accordion list: one item per visible active project, tasks
+    rendered inline. All projects' tasks come from one scoped query
+    + one enrich pass (no per-project queries); rendering every
+    task in the page is fine at internal scale."""
+    from collections import defaultdict
+
+    _profile, employee, admin, managerish = \
+        project_summary.actor_flags(request.user)
     # Active projects only; archived ones stay reachable by direct
     # link (detail marks them) and in the console.
-    projects = project_summary.visible_projects(request.user).active()
+    projects = list(
+        project_summary.visible_projects(request.user).active()
+    )
+    summaries = project_summary.summarize_projects(projects)
+
+    # Task scoping matches the detail page: manager/admin every
+    # non-archived task, member assigned-only visible tasks.
+    project_ids = [p.pk for p in projects]
+    if managerish:
+        tasks_qs = Task.objects.filter(
+            project_id__in=project_ids, archived=False
+        )
+    else:
+        tasks_qs = Task.objects.visible_to(employee).filter(
+            project_id__in=project_ids, archived=False
+        )
+    tasks = task_progress.enrich_tasks(
+        tasks_qs.select_related("project").prefetch_related("assignees")
+    )
+    tasks_by_project = defaultdict(list)
+    for task in tasks:
+        task.can_complete = task_progress.can_complete(
+            task, request.user, employee
+        )
+        task.can_reopen = task_progress.can_reopen(
+            task, request.user, employee
+        )
+        tasks_by_project[task.project_id].append(task)
+
+    if open_pk not in project_ids:
+        # Default: first project expanded.
+        open_pk = project_ids[0] if project_ids else None
+    bound_forms = bound_forms or {}
+    for row in summaries:
+        project = row["project"]
+        row_tasks = tasks_by_project.get(project.pk, [])
+        row["tasks"] = row_tasks
+        # Header counts follow the displayed (scoped) task set,
+        # like the detail page; logged hours stay whole-project.
+        counts, overdue, overrun = project_summary.summarize_tasks(
+            row_tasks
+        )
+        row["counts"] = counts
+        row["overdue"] = overdue
+        row["overrun"] = overrun
+        row["task_count"] = sum(counts.values())
+        row["assignees"] = sorted(
+            {a.pk: a for t in row_tasks
+             for a in t.assignees.all()}.values(),
+            key=lambda e: e.name,
+        )
+        row["is_open"] = project.pk == open_pk
+        row["table_id"] = f"project-tasks-{project.pk}"
+        row["next_url"] = (
+            f"{reverse('project_list')}?open={project.pk}"
+            f"#project-{project.pk}"
+        )
+        row["inline_form"] = (
+            bound_forms.get(project.pk)
+            or (_inline_task_form(employee, admin, project)
+                if managerish else None)
+        )
     return render(request, "projects/project_browse_list.html", {
-        "summaries": project_summary.summarize_projects(projects),
+        "summaries": summaries,
+        "can_add_task": managerish,
+        "open_pk": open_pk,
     })
+
+
+@login_required
+def project_browse_list(request):
+    raw_open = request.GET.get("open") or ""
+    open_pk = int(raw_open) if raw_open.isdigit() else None
+    return _project_browse_list_response(request, open_pk=open_pk)
+
+
+@login_required
+@require_POST
+def project_task_add(request, pk):
+    """Inline add-task from the project accordion. Manager/admin
+    only (member 403), manager scoped to visible projects and
+    assignees; success returns to the accordion with this project
+    expanded, errors re-render the list with input preserved."""
+    _profile, employee, admin, managerish = \
+        project_summary.actor_flags(request.user)
+    if not managerish:
+        raise PermissionDenied
+    project = get_object_or_404(
+        project_summary.visible_projects(request.user).active(), pk=pk
+    )
+    form = _inline_task_form(employee, admin, project, request.POST)
+    if form.is_valid():
+        task = form.save_for_project(project)
+        audit.record(request.user, "task.create", task)
+        messages.success(request, _("Task created."))
+        return redirect(
+            f"{reverse('project_list')}?open={project.pk}"
+            f"#project-{project.pk}"
+        )
+    return _project_browse_list_response(
+        request, open_pk=project.pk, bound_forms={project.pk: form}
+    )
 
 
 @login_required
