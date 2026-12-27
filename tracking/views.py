@@ -149,10 +149,21 @@ def _entries_context(request, monday, form=None):
             "has_running": any(e.is_running for e in day_entries),
             "is_open": False,
         })
-    # Newest day first; one card expanded: ?open=YYYY-MM-DD wins,
-    # else today when it has entries, else the most recent day with
-    # entries, else today (or the newest day of a past/future week).
-    grouped.reverse()
+    # Today first, then past days descending, then future days
+    # ascending (so a Monday today is not buried at the bottom;
+    # a past week is simply descending, a future week ascending).
+    # One card expanded: ?open=YYYY-MM-DD wins, else today when it
+    # has entries, else the most recent day with entries, else
+    # today (or the newest day of a past/future week).
+    def day_order(group):
+        day = group["day"]
+        if day == today:
+            return (0, 0)
+        if day < today:
+            return (1, -day.toordinal())
+        return (2, day.toordinal())
+
+    grouped.sort(key=day_order)
     open_day = None
     raw_open = request.GET.get("open") or request.POST.get("open")
     if raw_open:
@@ -167,11 +178,11 @@ def _entries_context(request, monday, form=None):
         if today in with_entries:
             open_day = today
         elif with_entries:
-            open_day = with_entries[0]
+            open_day = max(with_entries)
         elif monday <= today <= monday + timedelta(days=6):
             open_day = today
         else:
-            open_day = grouped[0]["day"]
+            open_day = monday + timedelta(days=6)
     for group in grouped:
         group["is_open"] = group["day"] == open_day
     running = services.running_entry(employee)

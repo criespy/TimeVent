@@ -1,6 +1,7 @@
 """My Entries per-day accordion: grouping, default open day, ?open=."""
 
-from datetime import timedelta
+from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
@@ -84,6 +85,41 @@ class EntriesAccordionTests(TestCase):
         # No today in a past week: most recent day with entries opens.
         self.assertEqual(self.open_days(response),
                          [past_monday + timedelta(days=2)])
+
+    def test_monday_today_is_first_card(self):
+        # Regression: newest-first put a Monday today at the bottom.
+        monday = date(2026, 12, 28)
+        self.assertEqual(monday.weekday(), 0)
+        self.entry(monday, 9, description="monday today work")
+        with patch("django.utils.timezone.localdate",
+                   return_value=monday):
+            response = self.get()
+        groups = response.context["grouped_days"]
+        self.assertEqual(
+            [g["day"] for g in groups],
+            [monday + timedelta(days=offset) for offset in range(7)],
+        )
+        self.assertTrue(groups[0]["is_today"])
+        self.assertEqual(self.open_days(response), [monday])
+
+    def test_today_first_then_past_descending_future_ascending(self):
+        monday = date(2026, 12, 28)
+        wednesday = monday + timedelta(days=2)
+        self.entry(monday, 9, description="monday work")
+        self.entry(wednesday, 9, description="wednesday work")
+        with patch("django.utils.timezone.localdate",
+                   return_value=wednesday):
+            response = self.get()
+        groups = response.context["grouped_days"]
+        self.assertEqual(
+            [g["day"] for g in groups],
+            [wednesday,
+             monday + timedelta(days=1), monday,
+             monday + timedelta(days=3), monday + timedelta(days=4),
+             monday + timedelta(days=5), monday + timedelta(days=6)],
+        )
+        self.assertTrue(groups[0]["is_today"])
+        self.assertEqual(self.open_days(response), [wednesday])
 
     def test_open_param_expands_that_day_only(self):
         past_monday = self.monday - timedelta(days=14)
