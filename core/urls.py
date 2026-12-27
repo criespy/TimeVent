@@ -9,6 +9,8 @@ urlpatterns = [
     path("login/", auth_views.LoginView.as_view(
         template_name="registration/login.html"), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("change-password/", views.change_password,
+         name="change_password"),
     path("set-language/", views.set_language, name="set_language"),
     path("set-theme/", views.set_theme, name="set_theme"),
     path("console/", views.console_home, name="console_home"),

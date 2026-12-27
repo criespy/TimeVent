@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.db import connection, transaction
 from django.http import HttpResponse
@@ -13,6 +13,7 @@ from projects.models import Client, Project, Task
 
 from . import audit
 from .forms import (
+    ChangePasswordForm,
     CreateAccountForm,
     EmployeeForm,
     LinkAccountForm,
@@ -140,6 +141,27 @@ def set_language(request):
     response = redirect(request.POST.get("next") or "dashboard")
     response.set_cookie(settings.LANGUAGE_COOKIE_NAME, language)
     return response
+
+
+@login_required
+def change_password(request):
+    if request.method == "POST":
+        form = ChangePasswordForm(request.user, request.POST)
+        if form.is_valid():
+            form.save()
+            # Keep this session signed in; other sessions drop.
+            update_session_auth_hash(request, request.user)
+            audit.record(
+                request.user, "password_change", request.user,
+                _("Changed own password."),
+            )
+            messages.success(request, _("Password changed."))
+            return redirect("dashboard")
+    else:
+        form = ChangePasswordForm(request.user)
+    return render(request, "core/form_page.html", {
+        "form": form, "title": _("Change password"),
+    })
 
 
 @require_POST

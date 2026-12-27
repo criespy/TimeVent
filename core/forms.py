@@ -151,3 +151,41 @@ class WorkspaceSettingsForm(ColourMixin, forms.ModelForm):
         if logo and getattr(logo, "size", 0) > 2 * 1024 * 1024:
             raise forms.ValidationError(_("Logo must be at most 2 MB."))
         return logo
+
+
+class ChangePasswordForm(forms.Form):
+    """Simple self-service password change: new + retype only."""
+
+    new_password = forms.CharField(
+        label=_("New password"),
+        widget=forms.PasswordInput(
+            attrs={"class": "form-control", "autocomplete": "new-password"}
+        ),
+    )
+    confirm_password = forms.CharField(
+        label=_("Retype new password"),
+        widget=forms.PasswordInput(
+            attrs={"class": "form-control", "autocomplete": "new-password"}
+        ),
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned = super().clean()
+        new = cleaned.get("new_password")
+        confirm = cleaned.get("confirm_password")
+        if new and confirm and new != confirm:
+            self.add_error(
+                "confirm_password", _("Passwords do not match.")
+            )
+        elif new:
+            validate_password(new, self.user)
+        return cleaned
+
+    def save(self):
+        self.user.set_password(self.cleaned_data["new_password"])
+        self.user.save(update_fields=["password"])
+        return self.user

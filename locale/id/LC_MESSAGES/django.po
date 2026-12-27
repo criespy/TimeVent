@@ -1243,3 +1243,21 @@ msgstr "Tidak dapat melanjutkan: catatan ini tidak memiliki deskripsi. Ubah cata
 
 msgid "Cannot continue: this entry has no task. Edit the entry first, then continue it."
 msgstr "Tidak dapat melanjutkan: catatan ini tidak memiliki tugas. Ubah catatan terlebih dahulu, lalu lanjutkan."
+
+msgid "Change password"
+msgstr "Ganti kata sandi"
+
+msgid "New password"
+msgstr "Kata sandi baru"
+
+msgid "Retype new password"
+msgstr "Ketik ulang kata sandi baru"
+
+msgid "Passwords do not match."
+msgstr "Kata sandi tidak sama."
+
+msgid "Password changed."
+msgstr "Kata sandi diganti."
+
+msgid "Changed own password."
+msgstr "Mengganti kata sandi sendiri."

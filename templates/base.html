@@ -146,6 +146,7 @@
             </form>
           </div>
           <div class="dropdown-divider"></div>
+          <a class="dropdown-item" href="{% url 'change_password' %}"><svg class="icon me-1" aria-hidden="true"><use href="#icon-lock"/></svg>{% trans "Change password" %}</a>
           <div class="dropdown-item-text">
             <form method="post" action="{% url 'logout' %}">
               {% csrf_token %}
