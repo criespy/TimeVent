@@ -78,6 +78,17 @@ def _percent(project, seconds):
     )
 
 
+def tasks_percent(counts):
+    """Completed share of tasks, 1 decimal like the hours percent.
+    0.0 when there are no tasks (never None: the line always shows)."""
+    total = sum(counts.values())
+    if not total:
+        return 0.0
+    return round(
+        counts.get(Task.DerivedStatus.COMPLETE, 0) / total * 100, 1
+    )
+
+
 def summarize_tasks(tasks):
     """Status/schedule counts over already-enriched tasks."""
     counts = {status: 0 for status in Task.DerivedStatus.values}
@@ -119,6 +130,8 @@ def summarize_projects(projects):
             "project": project,
             "member_count": len(list(project.members.all())),
             "task_count": sum(counts.values()),
+            "tasks_complete": counts[Task.DerivedStatus.COMPLETE],
+            "tasks_percent": tasks_percent(counts),
             "counts": counts,
             "overdue": overdue,
             "overrun": overrun,

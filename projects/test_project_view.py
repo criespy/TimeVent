@@ -497,3 +497,75 @@ class InlineTaskAddTests(ProjectViewBase):
         self.assertTrue(Task.objects.filter(
             project=self.secret, name="Inline Task"
         ).exists())
+
+
+class TasksCompletedPercentTests(ProjectViewBase):
+    """Task-completion % line under every project hours bar."""
+
+    def test_helper_math(self):
+        from . import project_summary
+
+        self.assertEqual(project_summary.tasks_percent({}), 0.0)
+        self.assertEqual(
+            project_summary.tasks_percent(
+                {"NEW": 0, "ASSIGNED": 0, "ON_PROGRESS": 0,
+                 "COMPLETE": 0}
+            ),
+            0.0,
+        )
+        self.assertEqual(
+            project_summary.tasks_percent({"COMPLETE": 4}), 100.0
+        )
+        self.assertEqual(
+            project_summary.tasks_percent(
+                {"COMPLETE": 1, "ON_PROGRESS": 15}
+            ),
+            6.2,
+        )
+        self.assertEqual(
+            project_summary.tasks_percent(
+                {"COMPLETE": 1, "NEW": 2}
+            ),
+            33.3,
+        )
+
+    def test_accordion_manager_whole_project_member_scoped(self):
+        # ERP: 7 tasks, 1 complete. Alice sees 5 of them (incl. the
+        # completed one) under the assigned-only rule.
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("project_list"))
+        self.assertContains(
+            response, "Tasks: 1/7 completed (14.3%)"
+        )
+        # Reports Only has no estimate (no hours bar) but the
+        # task line still shows: 1 task, none complete.
+        self.assertContains(
+            response, "Tasks: 0/1 completed (0.0%)"
+        )
+        self.client.force_login(self.alice)
+        response = self.client.get(reverse("project_list"))
+        self.assertContains(
+            response, "Tasks: 1/5 completed (20.0%)"
+        )
+        self.assertNotContains(
+            response, "Tasks: 1/7 completed (14.3%)"
+        )
+
+    def test_detail_line_follows_scoped_counts(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(
+            reverse("project_detail", args=[self.erp.pk])
+        )
+        self.assertContains(
+            response, "Tasks: 1/7 completed (14.3%)"
+        )
+        self.assertEqual(response.context["tasks_percent"], 14.3)
+        self.client.force_login(self.alice)
+        response = self.client.get(
+            reverse("project_detail", args=[self.erp.pk])
+        )
+        self.assertContains(
+            response, "Tasks: 1/5 completed (20.0%)"
+        )
+        self.assertEqual(response.context["task_count"], 5)
+        self.assertEqual(response.context["tasks_complete"], 1)

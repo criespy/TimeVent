@@ -234,6 +234,8 @@ def _project_browse_list_response(request, open_pk=None,
         row["overdue"] = overdue
         row["overrun"] = overrun
         row["task_count"] = sum(counts.values())
+        row["tasks_complete"] = counts[Task.DerivedStatus.COMPLETE]
+        row["tasks_percent"] = project_summary.tasks_percent(counts)
         row["assignees"] = sorted(
             {a.pk: a for t in row_tasks
              for a in t.assignees.all()}.values(),
@@ -386,6 +388,9 @@ def project_browse_detail(request, pk):
         "project": project,
         "tasks": tasks,
         "counts": counts,
+        "task_count": sum(counts.values()),
+        "tasks_complete": counts[Task.DerivedStatus.COMPLETE],
+        "tasks_percent": project_summary.tasks_percent(counts),
         "overdue": overdue,
         "overrun": overrun,
         "logged_seconds": logged,

@@ -110,6 +110,33 @@ class TeamPageTests(ReportsBase):
         progress = response.context["project_progress"]
         self.assertEqual(len(progress), 1)
         self.assertEqual(progress[0]["percent"], 90.0)
+        # Whole-project task completion: 2 tasks, none complete.
+        self.assertEqual(progress[0]["task_count"], 2)
+        self.assertEqual(progress[0]["tasks_complete"], 0)
+        self.assertEqual(progress[0]["tasks_percent"], 0.0)
+        self.assertContains(
+            response, "Tasks: 0/2 completed (0.0%)"
+        )
+
+    def test_team_project_progress_task_completion(self):
+        Task.objects.create(
+            project=self.project, name="Done",
+            completed_at=timezone.now(),
+        )
+        # Archived tasks are excluded from the count.
+        Task.objects.create(
+            project=self.project, name="Archived done",
+            completed_at=timezone.now(), archived=True,
+        )
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("team"), RANGE)
+        progress = response.context["project_progress"]
+        self.assertEqual(progress[0]["task_count"], 3)
+        self.assertEqual(progress[0]["tasks_complete"], 1)
+        self.assertEqual(progress[0]["tasks_percent"], 33.3)
+        self.assertContains(
+            response, "Tasks: 1/3 completed (33.3%)"
+        )
 
     def test_admin_sees_everyone(self):
         self.client.force_login(self.admin)

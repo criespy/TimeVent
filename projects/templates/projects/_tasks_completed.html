@@ -1,0 +1,1 @@
+{% load i18n %}<span class="text-muted">{% blocktrans with complete=tasks_complete total=task_count percent=tasks_percent %}Tasks: {{ complete }}/{{ total }} completed ({{ percent }}%){% endblocktrans %}</span>

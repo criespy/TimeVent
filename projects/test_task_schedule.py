@@ -330,6 +330,13 @@ class DashboardCardsTests(ScheduleBase):
         self.assertEqual(card["overdue"], 1)
         self.assertEqual(card["overrun"], 1)
         self.assertEqual(card["member_count"], 4)
+        # Task completion under the hours bar: 1 of 3 complete.
+        self.assertEqual(card["task_count"], 3)
+        self.assertEqual(card["tasks_complete"], 1)
+        self.assertEqual(card["tasks_percent"], 33.3)
+        self.assertContains(
+            response, "Tasks: 1/3 completed (33.3%)"
+        )
 
     def test_member_dashboard_has_no_cards(self):
         self.client.force_login(self.alice)

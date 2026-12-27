@@ -296,6 +296,20 @@ def team_context(request, employee, filters):
         project_objs.setdefault(
             filters["project"].pk, filters["project"]
         )
+    # Whole-project task completion for the shown projects: one
+    # bulk query + enrich pass, grouped in memory (no per-project
+    # queries). Archived tasks excluded, like the other views.
+    from projects import project_summary
+
+    shown_ids = [
+        pk for pk, project in project_objs.items()
+        if project.estimated_hours
+    ]
+    tasks_by_project = defaultdict(list)
+    for task in task_progress.enrich_tasks(
+        Task.objects.filter(project_id__in=shown_ids, archived=False)
+    ):
+        tasks_by_project[task.project_id].append(task)
     project_progress = []
     for pk, project in project_objs.items():
         if not project.estimated_hours:
@@ -303,12 +317,18 @@ def team_context(request, employee, filters):
         seconds = project_seconds.get(pk, 0)
         hours = Decimal(str(seconds)) / Decimal(3600)
         percent = float(hours / project.estimated_hours * 100)
+        counts, _overdue, _overrun = project_summary.summarize_tasks(
+            tasks_by_project.get(pk, [])
+        )
         project_progress.append({
             "project": project,
             "seconds": seconds,
             "estimated_hours": project.estimated_hours,
             "percent": round(percent, 1),
             "bar_percent": min(round(percent, 1), 100),
+            "task_count": sum(counts.values()),
+            "tasks_complete": counts[Task.DerivedStatus.COMPLETE],
+            "tasks_percent": project_summary.tasks_percent(counts),
         })
     project_progress.sort(key=lambda r: r["project"].name)
 
@@ -596,7 +616,7 @@ def dashboard_cards(user, employee):
     active employees except self) + project cards. None for members."""
     if not is_managerish(user, employee):
         return None
-    from projects import task_progress
+    from projects import project_summary, task_progress
     from projects.models import ProjectMember
 
     employees = list(team_employees(user, employee))
@@ -697,14 +717,7 @@ def dashboard_cards(user, employee):
     project_cards = []
     for project in projects:
         tasks = [t for t in project_tasks if t.project_id == project.pk]
-        counts = {status: 0 for status in Task.DerivedStatus.values}
-        overdue = overrun = 0
-        for task in tasks:
-            counts[task.derived_status] += 1
-            if Task.ScheduleStatus.OVERDUE in task.schedule_statuses:
-                overdue += 1
-            if Task.ScheduleStatus.OVERRUN in task.schedule_statuses:
-                overrun += 1
+        counts, overdue, overrun = project_summary.summarize_tasks(tasks)
         seconds = project_seconds.get(project.pk, 0)
         percent = None
         if project.estimated_hours:
@@ -716,6 +729,9 @@ def dashboard_cards(user, employee):
             "project": project,
             "member_count": len(member_counts.get(project.pk, set())),
             "counts": counts,
+            "task_count": sum(counts.values()),
+            "tasks_complete": counts[Task.DerivedStatus.COMPLETE],
+            "tasks_percent": project_summary.tasks_percent(counts),
             "overdue": overdue,
             "overrun": overrun,
             "seconds": seconds,

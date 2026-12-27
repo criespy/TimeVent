@@ -50,6 +50,7 @@
                 aria-valuenow="{{ row.bar_percent }}" aria-valuemin="0" aria-valuemax="100"></span>
         </span>
         {% endif %}
+        <span class="w-100">{% include "projects/_tasks_completed.html" with tasks_complete=row.tasks_complete task_count=row.task_count tasks_percent=row.tasks_percent %}</span>
       </span>
     </button>
   </h2>

@@ -142,6 +142,7 @@
            aria-valuenow="{{ card.bar_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
     </div>
     {% endif %}
+    <div class="mt-1">{% include "projects/_tasks_completed.html" with tasks_complete=card.tasks_complete task_count=card.task_count tasks_percent=card.tasks_percent %}</div>
   </div></div></div>
   {% empty %}
   <div class="col-12 text-muted">{% trans "No projects yet." %}</div>

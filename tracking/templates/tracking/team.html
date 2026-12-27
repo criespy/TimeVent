@@ -72,6 +72,7 @@
         <div class="progress-bar" role="progressbar" style="width: {{ row.bar_percent }}%"
              aria-valuenow="{{ row.bar_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
       </div>
+      <div class="mt-1">{% include "projects/_tasks_completed.html" with tasks_complete=row.tasks_complete task_count=row.task_count tasks_percent=row.tasks_percent %}</div>
     </div>
     {% endfor %}
   </div>
