@@ -537,10 +537,22 @@ class TasksCompletedPercentTests(ProjectViewBase):
         self.assertContains(
             response, "Tasks: 1/7 completed (14.3%)"
         )
+        # Green task-completion bar under the line, width = percent.
+        self.assertContains(
+            response,
+            '<span class="progress-bar bg-green" '
+            'style="width: 14.3%"></span>',
+        )
+        self.assertContains(response, 'aria-valuenow="14.3"')
         # Reports Only has no estimate (no hours bar) but the
         # task line still shows: 1 task, none complete.
         self.assertContains(
             response, "Tasks: 0/1 completed (0.0%)"
+        )
+        self.assertContains(
+            response,
+            '<span class="progress-bar bg-green" '
+            'style="width: 0.0%"></span>',
         )
         self.client.force_login(self.alice)
         response = self.client.get(reverse("project_list"))
@@ -558,6 +570,11 @@ class TasksCompletedPercentTests(ProjectViewBase):
         )
         self.assertContains(
             response, "Tasks: 1/7 completed (14.3%)"
+        )
+        self.assertContains(
+            response,
+            '<span class="progress-bar bg-green" '
+            'style="width: 14.3%"></span>',
         )
         self.assertEqual(response.context["tasks_percent"], 14.3)
         self.client.force_login(self.alice)

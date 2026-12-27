@@ -1192,3 +1192,6 @@ msgstr "Pratinjau logo — juga dipakai sebagai favicon."
 
 msgid "Tasks: %(complete)s/%(total)s completed (%(percent)s%%)"
 msgstr "Tugas: %(complete)s/%(total)s selesai (%(percent)s%%)"
+
+msgid "Tasks completed"
+msgstr "Tugas selesai"
