@@ -32,11 +32,18 @@
     .brand-title { min-width: 0; overflow-wrap: anywhere;
                    line-height: 1.2; font-weight: 600; }
     .sidebar-user .dropdown-menu { width: 100%; }
+    /* Tabler Icons sprite (templates/_icons.html): outline icons
+       inherit the menu text colour. */
+    .icon { width: 1.25rem; height: 1.25rem; fill: none;
+            stroke: currentColor; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round;
+            vertical-align: -0.25em; }
   </style>
 </head>
 <body>
 <div class="page">
   {% if user.is_authenticated %}
+  {% include "_icons.html" %}
   <aside class="navbar navbar-vertical navbar-expand-lg navbar-floating d-print-none">
     <div class="container-fluid d-flex flex-column h-100">
       <div class="d-flex align-items-center w-100">
@@ -55,43 +62,43 @@
       <div class="collapse navbar-collapse" id="sidebar-menu">
         <ul class="navbar-nav pt-lg-3">
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'dashboard' %}">{% trans "Dashboard" %}</a>
+            <a class="nav-link" href="{% url 'dashboard' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-layout-dashboard"/></svg></span><span class="nav-link-title">{% trans "Dashboard" %}</span></a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'entries' %}">{% trans "My entries" %}</a>
+            <a class="nav-link" href="{% url 'entries' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-clock"/></svg></span><span class="nav-link-title">{% trans "My entries" %}</span></a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'timesheet' %}">{% trans "Timesheet" %}</a>
+            <a class="nav-link" href="{% url 'timesheet' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-calendar-week"/></svg></span><span class="nav-link-title">{% trans "Timesheet" %}</span></a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'project_list' %}">{% trans "Projects" %}</a>
+            <a class="nav-link" href="{% url 'project_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-folder"/></svg></span><span class="nav-link-title">{% trans "Projects" %}</span></a>
           </li>
           {% if show_team %}
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'team' %}">{% trans "Team" %}</a>
+            <a class="nav-link" href="{% url 'team' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-users"/></svg></span><span class="nav-link-title">{% trans "Team" %}</span></a>
           </li>
           {% endif %}
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'reports' %}">{% trans "Reports" %}</a>
+            <a class="nav-link" href="{% url 'reports' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-chart-bar"/></svg></span><span class="nav-link-title">{% trans "Reports" %}</span></a>
           </li>
           {% if show_approvals %}
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'approvals' %}">{% trans "Approvals" %}
+            <a class="nav-link" href="{% url 'approvals' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-checks"/></svg></span><span class="nav-link-title">{% trans "Approvals" %}</span>
               {% if approvals_pending %}<span class="badge bg-red ms-1">{{ approvals_pending }}</span>{% endif %}
             </a>
           </li>
           {% endif %}
           {% if user_is_admin %}
-          <li class="nav-item"><span class="nav-link disabled">{% trans "Console" %}</span></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_home' %}">{% trans "Overview" %}</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_employee_list' %}">{% trans "Employees" %}</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_user_list' %}">{% trans "Users" %}</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_client_list' %}">{% trans "Clients" %}</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_project_list' %}">{% trans "Project Setup" %}</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_task_list' %}">{% trans "Task Setup" %}</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_tag_list' %}">{% trans "Tags" %}</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_settings' %}">{% trans "Workspace settings" %}</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_audit' %}">{% trans "Audit log" %}</a></li>
+          <li class="nav-item"><span class="nav-link disabled"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-terminal-2"/></svg></span><span class="nav-link-title">{% trans "Console" %}</span></span></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_home' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg></span><span class="nav-link-title">{% trans "Overview" %}</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_employee_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-id-badge"/></svg></span><span class="nav-link-title">{% trans "Employees" %}</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_user_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-user-cog"/></svg></span><span class="nav-link-title">{% trans "Users" %}</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_client_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-building"/></svg></span><span class="nav-link-title">{% trans "Clients" %}</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_project_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-folder-cog"/></svg></span><span class="nav-link-title">{% trans "Project Setup" %}</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_task_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-list-check"/></svg></span><span class="nav-link-title">{% trans "Task Setup" %}</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_tag_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-tags"/></svg></span><span class="nav-link-title">{% trans "Tags" %}</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_settings' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></span><span class="nav-link-title">{% trans "Workspace settings" %}</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'console_audit' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-history"/></svg></span><span class="nav-link-title">{% trans "Audit log" %}</span></a></li>
           {% endif %}
         </ul>
       </div>
@@ -109,7 +116,7 @@
             <form method="post" action="{% url 'set_language' %}">
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.path }}">
-              <label class="form-label" for="sidebar-language">{% trans "Language" %}</label>
+              <label class="form-label" for="sidebar-language"><svg class="icon me-1" aria-hidden="true"><use href="#icon-language"/></svg>{% trans "Language" %}</label>
               <select id="sidebar-language" name="language" class="form-select form-select-sm"
                       onchange="this.form.submit()">
                 <option value="en" {% if LANGUAGE_CODE == 'en' %}selected{% endif %}>English</option>
@@ -124,7 +131,7 @@
               <input type="hidden" name="theme"
                      value="{% if profile and profile.theme == 'dark' %}light{% else %}dark{% endif %}">
               <button class="btn btn-sm btn-outline-secondary w-100" type="submit">
-                {% if profile and profile.theme == 'dark' %}{% trans "Light" %}{% else %}{% trans "Dark" %}{% endif %}
+                <svg class="icon me-1" aria-hidden="true"><use href="#icon-{% if profile and profile.theme == 'dark' %}sun{% else %}moon{% endif %}"/></svg>{% if profile and profile.theme == 'dark' %}{% trans "Light" %}{% else %}{% trans "Dark" %}{% endif %}
               </button>
             </form>
           </div>
@@ -132,7 +139,7 @@
           <div class="dropdown-item-text">
             <form method="post" action="{% url 'logout' %}">
               {% csrf_token %}
-              <button class="btn btn-sm btn-outline-secondary w-100" type="submit">{% trans "Log out" %}</button>
+              <button class="btn btn-sm btn-outline-secondary w-100" type="submit"><svg class="icon me-1" aria-hidden="true"><use href="#icon-logout"/></svg>{% trans "Log out" %}</button>
             </form>
           </div>
         </div>

@@ -91,6 +91,38 @@ class SidebarLayoutTests(TestCase):
         self.assertContains(response, "brand-mark")
         self.assertContains(response, 'class="brand-title"')
 
+    def test_menu_icons_member(self):
+        response = self.client.get(reverse("dashboard"))
+        # Sprite symbols defined once + a use per visible menu item.
+        for icon in ("layout-dashboard", "clock", "calendar-week",
+                     "folder", "chart-bar", "language", "moon",
+                     "logout"):
+            self.assertContains(response, f'id="icon-{icon}"', count=1)
+            self.assertContains(response, f'href="#icon-{icon}"')
+        # Member: no Team/Approvals/Console icons in the menu.
+        for icon in ("users", "checks", "settings"):
+            self.assertNotContains(response, f'href="#icon-{icon}"')
+
+    def test_menu_icons_manager_and_admin(self):
+        mgr_emp = make_employee("Manager", "mgr@example.com")
+        self.emp.manager = mgr_emp
+        self.emp.save()
+        mgr, _ = make_user(mgr_emp, "manager1", UserProfile.Role.MANAGER)
+        self.client.force_login(mgr)
+        response = self.client.get(reverse("dashboard"))
+        for icon in ("users", "checks"):
+            self.assertContains(response, f'href="#icon-{icon}"')
+        self.assertNotContains(response, 'href="#icon-settings"')
+
+        admin_emp = make_employee("Admin", "a@example.com")
+        admin, _ = make_user(admin_emp, "admin1", UserProfile.Role.ADMIN)
+        self.client.force_login(admin)
+        response = self.client.get(reverse("dashboard"))
+        for icon in ("terminal-2", "home", "id-badge", "user-cog",
+                     "building", "folder-cog", "list-check", "tags",
+                     "settings", "history"):
+            self.assertContains(response, f'href="#icon-{icon}"')
+
     def test_login_page_has_no_sidebar(self):
         self.client.logout()
         response = self.client.get(reverse("login"))
