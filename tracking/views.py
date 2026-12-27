@@ -505,3 +505,78 @@ def approvals_bulk_close(request):
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     return redirect("approvals")
+
+
+# ------------------------------------------------------- team + reports
+
+from django.core.paginator import Paginator  # noqa: E402
+
+from . import reports as report_lib  # noqa: E402
+
+
+@employee_required
+def team(request):
+    if not report_lib.is_managerish(request.user, request.employee):
+        raise PermissionDenied
+    employees = report_lib.team_employees(request.user, request.employee)
+    filters = report_lib.parse_filters(request, employees)
+    context = report_lib.team_context(request, request.employee, filters)
+    context.update({
+        "filters": filters,
+        "show_amounts": report_lib.show_amounts(
+            request.user, request.employee
+        ),
+    })
+    return render(request, "tracking/team.html", context)
+
+
+def _report_params(request):
+    report_type = request.GET.get("type") or "summary"
+    if report_type not in ("summary", "detailed", "weekly"):
+        report_type = "summary"
+    group = request.GET.get("group") or "project"
+    if group not in ("project", "task", "member"):
+        group = "project"
+    return report_type, group
+
+
+@employee_required
+def reports(request):
+    employees = report_lib.report_employees(request.user, request.employee)
+    filters = report_lib.parse_filters(request, employees)
+    report_type, group = _report_params(request)
+    entries = report_lib.filtered_entries(filters)
+    context = {
+        "filters": filters,
+        "report_type": report_type,
+        "group": group,
+        "show_amounts": report_lib.show_amounts(
+            request.user, request.employee
+        ),
+        "total_seconds": sum(e.range_seconds for e in entries),
+        "entry_count": len(entries),
+    }
+    if report_type == "summary":
+        rows, _total = report_lib.summary_rows(entries, group)
+        context["summary_rows"] = rows
+    elif report_type == "weekly":
+        context["weekly_rows"] = report_lib.weekly_rows(entries, filters)
+    else:
+        paginator = Paginator(entries, 50)
+        context["page"] = paginator.get_page(request.GET.get("page"))
+    return render(request, "tracking/reports.html", context)
+
+
+@employee_required
+def reports_export(request):
+    employees = report_lib.report_employees(request.user, request.employee)
+    filters = report_lib.parse_filters(request, employees)
+    report_type, group = _report_params(request)
+    fmt = request.GET.get("format") or "csv"
+    if fmt not in ("csv", "xlsx"):
+        fmt = "csv"
+    entries = report_lib.filtered_entries(filters)
+    return report_lib.export_response(
+        report_type, group, entries, filters,
+        report_lib.show_amounts(request.user, request.employee), fmt,
+    )

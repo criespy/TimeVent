@@ -870,3 +870,159 @@ msgid "%(counter)s submission is waiting for your decision."
 msgid_plural "%(counter)s submissions are waiting for your decision."
 msgstr[0] "%(counter)s pengajuan menunggu keputusan Anda."
 msgstr[1] "%(counter)s pengajuan menunggu keputusan Anda."
+
+msgid "(no task)"
+msgstr "(tanpa tugas)"
+
+msgid "Active members"
+msgstr "Anggota aktif"
+
+msgid "All"
+msgstr "Semua"
+
+msgid "All members"
+msgstr "Semua anggota"
+
+msgid "All projects"
+msgstr "Semua proyek"
+
+msgid "All tasks"
+msgstr "Semua tugas"
+
+msgid "Amount"
+msgstr "Jumlah"
+
+msgid "Apply"
+msgstr "Terapkan"
+
+msgid "Billable only"
+msgstr "Hanya yang dapat ditagih"
+
+msgid "Clear drill-down"
+msgstr "Hapus filter rincian"
+
+msgid "Currently running"
+msgstr "Sedang berjalan"
+
+msgid "Custom"
+msgstr "Kustom"
+
+msgid "Detailed"
+msgstr "Rinci"
+
+msgid "Elapsed"
+msgstr "Berjalan selama"
+
+msgid "Export CSV"
+msgstr "Ekspor CSV"
+
+msgid "Export Excel"
+msgstr "Ekspor Excel"
+
+msgid "Fri"
+msgstr "Jum"
+
+msgid "From"
+msgstr "Dari"
+
+msgid "Group by"
+msgstr "Kelompokkan berdasarkan"
+
+msgid "Hours"
+msgstr "Jam"
+
+msgid "Last activity"
+msgstr "Aktivitas terakhir"
+
+msgid "Last entry"
+msgstr "Entri terakhir"
+
+msgid "Last week"
+msgstr "Minggu lalu"
+
+msgid "Mon"
+msgstr "Sen"
+
+msgid "Next"
+msgstr "Berikutnya"
+
+msgid "No entries in this period."
+msgstr "Tidak ada entri pada periode ini."
+
+msgid "Non-billable only"
+msgstr "Hanya yang tidak dapat ditagih"
+
+msgid "Page %(number)s of %(total)s"
+msgstr "Halaman %(number)s dari %(total)s"
+
+msgid "Period"
+msgstr "Periode"
+
+msgid "Previous"
+msgstr "Sebelumnya"
+
+msgid "Project progress vs estimate"
+msgstr "Kemajuan proyek terhadap estimasi"
+
+msgid "Rate"
+msgstr "Tarif"
+
+msgid "Reports"
+msgstr "Laporan"
+
+msgid "Running now"
+msgstr "Sedang berjalan"
+
+msgid "Sat"
+msgstr "Sab"
+
+msgid "Share"
+msgstr "Porsi"
+
+msgid "Share %"
+msgstr "Porsi %"
+
+msgid "Since"
+msgstr "Sejak"
+
+msgid "Sun"
+msgstr "Min"
+
+msgid "Task progress"
+msgstr "Kemajuan tugas"
+
+msgid "Tasks touched"
+msgstr "Tugas yang dikerjakan"
+
+msgid "Tasks worked on"
+msgstr "Tugas yang dikerjakan"
+
+msgid "Team"
+msgstr "Tim"
+
+msgid "This month"
+msgstr "Bulan ini"
+
+msgid "Thu"
+msgstr "Kam"
+
+msgid "To"
+msgstr "Sampai"
+
+msgid "Total hours"
+msgstr "Total jam"
+
+msgid "Tue"
+msgstr "Sel"
+
+msgid "Wed"
+msgstr "Rab"
+
+msgid "Weekly"
+msgstr "Mingguan"
+
+msgid "entries"
+msgstr "entri"
+
+msgid "hours"
+msgstr "jam"

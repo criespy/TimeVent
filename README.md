@@ -24,7 +24,10 @@ Built in slices:
   (approve/reject with note), week locking, admin unlock, approval
   on/off toggle with grandfathering, bulk-close, in-app reminders,
   copy-last-week rows.
-- [ ] Slice 4 — Team dashboard, reports, CSV/Excel export.
+- [x] **Slice 4 — Team + reports**: manager team-monitoring page
+  (task progress across direct reports, running timers, project
+  progress vs estimate), summary/detailed/weekly reports with
+  filters, CSV (UTF-8 BOM) and Excel (.xlsx) export.
 - [ ] Slice 5 — Deploy (Docker + reverse proxy).
 
 ## Tracking rules
@@ -77,6 +80,29 @@ Built in slices:
   weeks on the member dashboard, pending count for managers.
 - "Copy last week's rows" on the timesheet shows last week's
   project/task rows with zero hours; it creates no entries.
+
+## Team monitoring and reports
+
+- `/team/` (manager/admin only; members get 403): a manager sees
+  direct reports only, an admin sees everyone. Date presets (this
+  week default / last week / this month / custom), project and
+  member filters; cards for total hours, active members, tasks
+  worked on and running timers; per-task progress (hours, member
+  breakdown, entries, last activity, share), per-member totals with
+  current-week submission status, project hours vs estimate, and a
+  recent-entries list that drills down by clicking a task or member.
+- `/reports/` for everyone, scoped: members see only their own data,
+  managers their own plus direct reports, admins everything. Summary
+  (group by project/task/member), Detailed (paginated entries) and
+  Weekly (member × Mon–Sun) share filters: period, project, member,
+  task, billable. Totals clip entries to the selected Asia/Jakarta
+  date range, so report totals equal the detailed rows.
+- CSV and Excel export for every report type with the current
+  filters (filenames carry report type and date range). Amount
+  columns (hours × rate snapshot) appear only when rates are enabled
+  and only for managers/admins — never for members, never in exports
+  while rates are off. Excel export uses `openpyxl` (in
+  `requirements.txt`; rebuild the Docker image to pick it up).
 
 ## Local development
 

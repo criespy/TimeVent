@@ -31,6 +31,7 @@ def timer(request):
             workspace.approval_enabled or any_pending
         ),
         "approvals_pending": pending,
+        "show_team": is_managerish,
     }
     if employee is None:
         # e.g. superuser without a linked employee: base.html shows a

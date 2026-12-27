@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load i18n tracking_tags %}
+{% block title %}{% trans "Reports" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center gap-3">
+  <h2 class="page-title">{% trans "Reports" %}</h2>
+  <span class="text-muted">
+    {{ filters.date_from|date:"Y-m-d" }} – {{ filters.date_to|date:"Y-m-d" }} ·
+    {% trans "Total" %} <strong>{{ total_seconds|duration_hm }}</strong> ·
+    {{ entry_count }} {% trans "entries" %}
+  </span>
+  <span class="ms-auto d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary"
+       href="{% url 'reports_export' %}?{% querystring format='csv' %}">{% trans "Export CSV" %}</a>
+    <a class="btn btn-sm btn-outline-secondary"
+       href="{% url 'reports_export' %}?{% querystring format='xlsx' %}">{% trans "Export Excel" %}</a>
+  </span>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link {% if report_type == 'summary' %}active{% endif %}"
+      href="?{% querystring type='summary' page=None %}">{% trans "Summary" %}</a></li>
+  <li class="nav-item"><a class="nav-link {% if report_type == 'detailed' %}active{% endif %}"
+      href="?{% querystring type='detailed' page=None %}">{% trans "Detailed" %}</a></li>
+  <li class="nav-item"><a class="nav-link {% if report_type == 'weekly' %}active{% endif %}"
+      href="?{% querystring type='weekly' page=None %}">{% trans "Weekly" %}</a></li>
+</ul>
+
+{% include "tracking/_report_filters.html" with show_task_filter=1 %}
+
+{% if report_type == "summary" %}
+<div class="mb-3 d-flex gap-2 align-items-center">
+  <span class="text-muted">{% trans "Group by" %}:</span>
+  <a class="btn btn-sm {% if group == 'project' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+     href="?{% querystring group='project' %}">{% trans "Project" %}</a>
+  <a class="btn btn-sm {% if group == 'task' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+     href="?{% querystring group='task' %}">{% trans "Task" %}</a>
+  <a class="btn btn-sm {% if group == 'member' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+     href="?{% querystring group='member' %}">{% trans "Member" %}</a>
+</div>
+<div class="card">
+  {% if summary_rows %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr>
+        <th>{% if group == 'task' %}{% trans "Task" %}{% elif group == 'member' %}{% trans "Member" %}{% else %}{% trans "Project" %}{% endif %}</th>
+        <th class="text-end">{% trans "Total" %}</th>
+        <th class="text-end">{% trans "Share" %}</th>
+        <th class="text-end">{% trans "Entries" %}</th>
+        {% if show_amounts %}<th class="text-end">{% trans "Amount" %}</th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for row in summary_rows %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td class="text-end fw-bold">{{ row.seconds|duration_hm }}</td>
+          <td class="text-end">{{ row.share }}%</td>
+          <td class="text-end">{{ row.entries }}</td>
+          {% if show_amounts %}<td class="text-end">{{ row.amount|floatformat:2 }}</td>{% endif %}
+        </tr>
+      {% endfor %}
+        <tr>
+          <td class="fw-bold">{% trans "Total" %}</td>
+          <td class="text-end fw-bold">{{ total_seconds|duration_hm }}</td>
+          <td class="text-end">100%</td>
+          <td class="text-end">{{ entry_count }}</td>
+          {% if show_amounts %}<td></td>{% endif %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-muted">{% trans "No entries in this period." %}</div>
+  {% endif %}
+</div>
+
+{% elif report_type == "weekly" %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr>
+        <th>{% trans "Member" %}</th><th>{% trans "Week starting" %}</th>
+        <th class="text-end">{% trans "Mon" %}</th><th class="text-end">{% trans "Tue" %}</th>
+        <th class="text-end">{% trans "Wed" %}</th><th class="text-end">{% trans "Thu" %}</th>
+        <th class="text-end">{% trans "Fri" %}</th><th class="text-end">{% trans "Sat" %}</th>
+        <th class="text-end">{% trans "Sun" %}</th>
+        <th class="text-end">{% trans "Total" %}</th>
+      </tr></thead>
+      <tbody>
+      {% for row in weekly_rows %}
+        <tr>
+          <td>{{ row.employee.name }}</td>
+          <td class="text-nowrap">{{ row.week_start|date:"Y-m-d" }}</td>
+          {% for seconds in row.days %}
+          <td class="text-end">{% if seconds %}{{ seconds|duration_hm }}{% else %}–{% endif %}</td>
+          {% endfor %}
+          <td class="text-end fw-bold">{{ row.seconds|duration_hm }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% else %}
+<div class="card">
+  {% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr>
+        <th>{% trans "Member" %}</th><th>{% trans "Description" %}</th>
+        <th>{% trans "Project" %} / {% trans "Task" %}</th>
+        <th>{% trans "Start" %}</th><th>{% trans "End" %}</th>
+        <th class="text-end">{% trans "Duration" %}</th>
+        {% if show_amounts %}<th class="text-end">{% trans "Amount" %}</th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for entry in page.object_list %}
+        <tr>
+          <td>{{ entry.employee.name }}</td>
+          <td>{{ entry.description|default:_("No description") }}
+            {% if entry.billable %}<span class="badge bg-blue-lt">{% trans "Billable" %}</span>{% endif %}</td>
+          <td>{{ entry.project.name }}{% if entry.task %} / {{ entry.task.name }}{% endif %}</td>
+          <td class="text-nowrap">{{ entry.started_at|date:"Y-m-d H:i" }}</td>
+          <td class="text-nowrap">{% if entry.ended_at %}{{ entry.ended_at|date:"Y-m-d H:i" }}{% else %}<span class="badge bg-green">{% trans "Running" %}</span>{% endif %}</td>
+          <td class="text-end fw-bold">{{ entry.range_seconds|duration_hm }}</td>
+          {% if show_amounts %}<td class="text-end">{% if entry.amount is not None %}{{ entry.amount|floatformat:2 }}{% else %}—{% endif %}</td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+  <div class="card-footer d-flex align-items-center gap-2">
+    {% if page.has_previous %}
+    <a class="btn btn-sm btn-outline-secondary" href="?{% querystring page=page.previous_page_number %}">{% trans "Previous" %}</a>
+    {% endif %}
+    <span class="text-muted">
+      {% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}
+    </span>
+    {% if page.has_next %}
+    <a class="btn btn-sm btn-outline-secondary" href="?{% querystring page=page.next_page_number %}">{% trans "Next" %}</a>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="card-body text-muted">{% trans "No entries in this period." %}</div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

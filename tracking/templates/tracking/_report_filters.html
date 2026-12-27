@@ -1,0 +1,68 @@
+{% load i18n %}
+<form method="get" class="card mb-3">
+  <div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-preset">{% trans "Period" %}</label>
+        <select name="preset" id="f-preset" class="form-select">
+          <option value="this_week" {% if filters.preset == "this_week" %}selected{% endif %}>{% trans "This week" %}</option>
+          <option value="last_week" {% if filters.preset == "last_week" %}selected{% endif %}>{% trans "Last week" %}</option>
+          <option value="this_month" {% if filters.preset == "this_month" %}selected{% endif %}>{% trans "This month" %}</option>
+          <option value="custom" {% if filters.preset == "custom" %}selected{% endif %}>{% trans "Custom" %}</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-from">{% trans "From" %}</label>
+        <input type="date" name="from" id="f-from" class="form-control"
+               value="{{ filters.date_from|date:'Y-m-d' }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-to">{% trans "To" %}</label>
+        <input type="date" name="to" id="f-to" class="form-control"
+               value="{{ filters.date_to|date:'Y-m-d' }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-project">{% trans "Project" %}</label>
+        <select name="project" id="f-project" class="form-select">
+          <option value="">{% trans "All projects" %}</option>
+          {% for project in filters.projects %}
+          <option value="{{ project.pk }}" {% if filters.project.pk == project.pk %}selected{% endif %}>{{ project.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-member">{% trans "Member" %}</label>
+        <select name="member" id="f-member" class="form-select">
+          <option value="">{% trans "All members" %}</option>
+          {% for emp in filters.employees %}
+          <option value="{{ emp.pk }}" {% if filters.member.pk == emp.pk %}selected{% endif %}>{{ emp.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if show_task_filter %}
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-task">{% trans "Task" %}</label>
+        <select name="task" id="f-task" class="form-select">
+          <option value="">{% trans "All tasks" %}</option>
+          {% for task in filters.tasks %}
+          <option value="{{ task.pk }}" {% if filters.task.pk == task.pk %}selected{% endif %}>{{ task.project.name }} / {{ task.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-billable">{% trans "Billable" %}</label>
+        <select name="billable" id="f-billable" class="form-select">
+          <option value="">{% trans "All" %}</option>
+          <option value="yes" {% if filters.billable == "yes" %}selected{% endif %}>{% trans "Billable only" %}</option>
+          <option value="no" {% if filters.billable == "no" %}selected{% endif %}>{% trans "Non-billable only" %}</option>
+        </select>
+      </div>
+      {% endif %}
+      {% if report_type %}<input type="hidden" name="type" value="{{ report_type }}">{% endif %}
+      {% if group %}<input type="hidden" name="group" value="{{ group }}">{% endif %}
+      <div class="col-auto">
+        <button class="btn btn-primary" type="submit">{% trans "Apply" %}</button>
+      </div>
+    </div>
+  </div>
+</form>
