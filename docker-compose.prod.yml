@@ -1,0 +1,49 @@
+# TimeVent production on archi02: shared Postgres on the existing
+# `proxy` network (same pattern as PTW/n8n), Caddy in front, no
+# published ports. The repo's docker-compose.yml (own postgres:16)
+# stays for local/standalone use — do not run both on archi02.
+#
+# First deploy:
+#   cp .env.example .env   # then set real secrets/hosts, chmod 600
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Updates after that: ./update.sh  (tags the image with the git SHA,
+# backs up the DB, health-checks, rolls back on failure).
+
+services:
+  app:
+    build: .
+    # Tagged by update.sh with the deployed git SHA so the previous
+    # image stays around for rollback: timevent:<sha>.
+    image: timevent:${IMAGE_TAG:-latest}
+    container_name: timevent
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Shared Postgres container on archi02. DB_NAME/DB_USER/
+      # DB_PASSWORD come from .env (mode 600, generated on the box).
+      DB_HOST: postgres
+    volumes:
+      - media:/app/media
+    networks:
+      - proxy
+    healthcheck:
+      # Slim image has no curl; python + urllib it is. /healthz/ is
+      # a readiness check (200 only when the DB answers SELECT 1).
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:8000/healthz/', timeout=3)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  media:
+
+networks:
+  proxy:
+    external: true

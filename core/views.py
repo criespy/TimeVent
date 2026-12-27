@@ -2,7 +2,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import connection, transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import translation
 from django.utils.translation import gettext as _
@@ -22,6 +23,23 @@ from .models import AuditLog, Employee, UserProfile, WorkspaceSettings
 from .permissions import admin_required, get_profile
 
 User = get_user_model()
+
+
+def healthz(request):
+    """Readiness probe for Docker/update.sh: no auth, plain text.
+
+    200 "ok" only when the database answers SELECT 1, else 503 —
+    so an update that breaks DB access counts as unhealthy and
+    update.sh rolls back instead of declaring success.
+    """
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except Exception:
+        return HttpResponse("db unavailable", status=503,
+                            content_type="text/plain")
+    return HttpResponse("ok", content_type="text/plain")
 
 
 @login_required

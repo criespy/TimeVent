@@ -234,6 +234,52 @@ The app publishes no ports by default; put a reverse proxy in front of
 port 8000, or uncomment the `ports:` block in `docker-compose.yml` for a
 quick local test.
 
+## Production deploy + update (archi02)
+
+Production runs `docker-compose.prod.yml`: shared Postgres (database
+and user `timevent`, reached as host `postgres` on the external
+`proxy` network), Caddy in front at `timevent.expertpath.id`, no
+published ports, media in a Docker volume. The image is tagged
+`timevent:<git-sha>` so the previous version stays available for
+rollback.
+
+First deploy (once):
+
+```bash
+git clone https://github.com/criespy/TimeVent.git /home/myooz/timevent
+cd /home/myooz/timevent
+cp .env.example .env   # set DJANGO_SECRET_KEY, DJANGO_DEBUG=0,
+                       # DJANGO_ALLOWED_HOSTS=timevent.expertpath.id,
+                       # DJANGO_CSRF_TRUSTED_ORIGINS=https://timevent.expertpath.id,
+                       # DB_NAME/DB_USER/DB_PASSWORD for shared Postgres
+chmod 600 .env
+chmod +x update.sh     # in case the executable bit was lost
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec app python manage.py createsuperuser
+```
+
+(The `timevent` database/user must exist in the shared Postgres
+first, and the Caddy site block + certificate must be in place.)
+
+Update after a push to GitHub — one command:
+
+```bash
+cd /home/myooz/timevent && ./update.sh
+```
+
+`update.sh` pulls (`--ff-only`), backs up the database to
+`backups/timevent-<timestamp>-pre-<sha>.sql.gz` (newest 10 kept;
+a failed backup aborts the update), builds `timevent:<sha>`,
+restarts (migrations run on container start), and waits for
+`/healthz/` — a readiness probe that returns 200 only when the
+app is up and the database answers. If health never comes up, it
+prints the container logs and rolls back to the previous image.
+
+Rollback caveat: rollback restores the previous code image. If a
+migration changed data irreversibly, restore the pre-update backup
+from `backups/` as well. Backups live on the box next to the code;
+copy them off-box for real disaster recovery.
+
 ## Layout
 
 - `core/` — employees, user profiles, workspace settings, audit log,

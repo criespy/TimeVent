@@ -28,6 +28,13 @@ ALLOWED_HOSTS = [
     for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if h.strip()
 ]
+# Always allow loopback so the container healthcheck
+# (http://127.0.0.1:8000/healthz/) passes even when production
+# DJANGO_ALLOWED_HOSTS only lists the public domain. Loopback Host
+# headers can only arrive from inside the box/container network.
+for _loopback in ("localhost", "127.0.0.1"):
+    if _loopback not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_loopback)
 CSRF_TRUSTED_ORIGINS = [
     o.strip()
     for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
