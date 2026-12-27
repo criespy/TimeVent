@@ -108,9 +108,9 @@ def running_entry(employee):
 
 
 def format_duration(seconds):
-    """Seconds -> 'H:MM' (proposal: display hh:mm, no rounding of data)."""
+    """Seconds -> 'HH:MM' (zero-padded, e.g. 00:03; no rounding)."""
     total_minutes = int(seconds) // 60
-    return f"{total_minutes // 60}:{total_minutes % 60:02d}"
+    return f"{total_minutes // 60:02d}:{total_minutes % 60:02d}"
 
 
 # -------------------------------------------------------------- validation

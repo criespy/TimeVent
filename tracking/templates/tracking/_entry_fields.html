@@ -86,5 +86,23 @@
     }
   });
   sync();
+  // Duration auto-calculates from Start -> End (HH:MM, zero-padded).
+  var start = document.getElementById("id_started_at");
+  var end = document.getElementById("id_ended_at");
+  var duration = document.getElementById("id_duration");
+  if (start && end && duration) {
+    var calcDuration = function () {
+      if (!start.value || !end.value) return;
+      var minutes = Math.round(
+        (new Date(end.value) - new Date(start.value)) / 60000);
+      if (isNaN(minutes) || minutes < 0) return;
+      duration.value =
+        String(Math.floor(minutes / 60)).padStart(2, "0") + ":" +
+        String(minutes % 60).padStart(2, "0");
+    };
+    start.addEventListener("input", calcDuration);
+    end.addEventListener("input", calcDuration);
+    calcDuration();
+  }
 })();
 </script>

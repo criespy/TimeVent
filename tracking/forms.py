@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django import forms
+from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -110,7 +111,18 @@ class ManualEntryForm(ProjectTaskFieldsMixin, forms.Form):
     )
 
     def __init__(self, *args, employee=None, entry=None, **kwargs):
-        if entry is not None and not args:
+        # Unbound form (GET edit page): prefill every field from the
+        # entry. args[0] is None when the view passes request.POST or
+        # None, so test that, not just `not args`.
+        if entry is not None and (not args or args[0] is None):
+            duration = None
+            if entry.ended_at:
+                total_minutes = int(
+                    (entry.ended_at - entry.started_at).total_seconds()
+                ) // 60
+                duration = (
+                    f"{total_minutes // 60:02d}:{total_minutes % 60:02d}"
+                )
             kwargs.setdefault("initial", {
                 "description": entry.description,
                 "project": entry.project_id,
@@ -122,6 +134,7 @@ class ManualEntryForm(ProjectTaskFieldsMixin, forms.Form):
                     timezone.localtime(entry.ended_at)
                     if entry.ended_at else None
                 ),
+                "duration": duration,
             })
         super().__init__(*args, **kwargs)
         self._setup_choices(employee)
@@ -129,15 +142,19 @@ class ManualEntryForm(ProjectTaskFieldsMixin, forms.Form):
         # keep its current project/task selectable so other fields can
         # still be fixed; services re-validate on save.
         if entry is not None:
-            self.fields["project"].queryset = (
-                self.fields["project"].queryset
-                | Project.objects.filter(pk=entry.project_id)
+            # pk__in subquery, not queryset | queryset: visible_to()
+            # is distinct() for non-admins and cannot be OR-combined.
+            self.fields["project"].queryset = Project.objects.filter(
+                models.Q(pk__in=self.fields["project"].queryset.values("pk"))
+                | models.Q(pk=entry.project_id)
             )
             if entry.task_id:
-                self.fields["task"].queryset = (
-                    self.fields["task"].queryset
-                    | Task.objects.filter(pk=entry.task_id)
-                )
+                self.fields["task"].queryset = Task.objects.filter(
+                    models.Q(
+                        pk__in=self.fields["task"].queryset.values("pk")
+                    )
+                    | models.Q(pk=entry.task_id)
+                ).select_related("project")
 
     def clean_duration(self):
         raw = (self.cleaned_data.get("duration") or "").strip()

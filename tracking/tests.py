@@ -303,6 +303,36 @@ class ViewTests(TrackingBase):
         self.assertEqual(entry.duration(), timedelta(minutes=90))
         self.assertEqual(entry.source, TimeEntry.Source.MANUAL)
 
+    def test_edit_entry_prefills_all_fields(self):
+        entry = services.create_manual_entry(
+            self.member_emp, self.project,
+            at(self.monday, 9), at(self.monday, 9, 3),
+            task=self.open_task, description="fix login",
+        )
+        self.client.force_login(self.member)
+        response = self.client.get(reverse("entry_edit", args=[entry.pk]))
+        self.assertEqual(response.status_code, 200)
+        form = response.context["form"]
+        self.assertEqual(form.initial["description"], "fix login")
+        self.assertEqual(form.initial["project"], self.project.pk)
+        self.assertEqual(form.initial["task"], self.open_task.pk)
+        self.assertEqual(form.initial["duration"], "00:03")
+        self.assertContains(response, 'value="fix login"')
+        self.assertContains(response, 'value="00:03"')
+        self.assertContains(
+            response,
+            at(self.monday, 9).strftime("%Y-%m-%dT%H:%M"),
+        )
+        self.assertContains(
+            response,
+            at(self.monday, 9, 3).strftime("%Y-%m-%dT%H:%M"),
+        )
+
+    def test_format_duration_zero_padded(self):
+        self.assertEqual(services.format_duration(3 * 60), "00:03")
+        self.assertEqual(services.format_duration(90 * 60), "01:30")
+        self.assertEqual(services.format_duration(0), "00:00")
+
     def test_long_timer_flag(self):
         TimeEntry.objects.create(
             employee=self.member_emp, project=self.project,
