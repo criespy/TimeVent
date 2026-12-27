@@ -47,6 +47,22 @@ class Project(models.Model):
         ACTIVE = "ACTIVE", _("Active")
         ARCHIVED = "ARCHIVED", _("Archived")
 
+    class Kind(models.TextChoices):
+        PROJECT = "PROJECT", _("Project")
+        # Standing support work (e.g. IT Support): tasks are reusable
+        # categories, not scheduled work — no schedule badges, no
+        # completion measurement. See README.
+        OPERATIONAL = "OPERATIONAL", _("Operational")
+
+    kind = models.CharField(
+        _("Type"), max_length=11, choices=Kind.choices,
+        default=Kind.PROJECT, db_default=Kind.PROJECT,
+        help_text=_(
+            "Operational is standing support work (e.g. IT Support): "
+            "its tasks are reusable categories without a schedule."
+        ),
+    )
+
     client = models.ForeignKey(
         Client,
         verbose_name=_("Client"),
@@ -90,6 +106,10 @@ class Project(models.Model):
     @property
     def is_archived(self):
         return self.status == self.Status.ARCHIVED
+
+    @property
+    def is_operational(self):
+        return self.kind == self.Kind.OPERATIONAL
 
 
 class ProjectMember(models.Model):
@@ -196,6 +216,17 @@ class Task(models.Model):
         return self.completed_at is not None
 
     @property
+    def is_operational(self):
+        """True when this task is a category of an operational
+        project. ``_project_kind`` is pre-attached by
+        task_progress.enrich_tasks; otherwise the FK is read (cached
+        when select_related was used)."""
+        kind = getattr(self, "_project_kind", None)
+        if kind is None:
+            kind = self.project.kind
+        return kind == Project.Kind.OPERATIONAL
+
+    @property
     def actual_seconds(self):
         cached = getattr(self, "_actual_seconds", None)
         if cached is not None:
@@ -256,7 +287,11 @@ class Task(models.Model):
     @property
     def schedule_statuses(self):
         """List of ScheduleStatus values; empty for legacy tasks with
-        no schedule fields. Overrun and Overdue can both appear."""
+        no schedule fields and for operational categories (never
+        On-track/Overrun/Overdue). Overrun and Overdue can both
+        appear."""
+        if self.is_operational:
+            return []
         if not self.due_date and not self.estimated_hours:
             return []
         statuses = []
@@ -288,8 +323,9 @@ class Task(models.Model):
 
     @property
     def estimate_percent(self):
-        """Actual as % of estimate (None without an estimate)."""
-        if not self.estimated_hours:
+        """Actual as % of estimate (None without an estimate, and
+        for operational categories)."""
+        if not self.estimated_hours or self.is_operational:
             return None
         return round(float(self.actual_hours / self.estimated_hours * 100), 1)
 

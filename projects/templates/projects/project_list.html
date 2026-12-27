@@ -5,7 +5,7 @@
 <a class="btn btn-primary" href="{% url 'console_project_create' %}">{% trans "Add project" %}</a></div>
 <div class="card mt-2"><div class="table-responsive"><table class="table card-table">
 <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Client" %}</th><th>{% trans "Members" %}</th><th>{% trans "Tasks" %}</th><th>{% trans "Billable" %}</th><th>{% trans "Status" %}</th><th></th></tr></thead>
-<tbody>{% for o in projects %}<tr><td><span style="color:{{ o.colour }}">●</span> {{ o.name }}</td>
+<tbody>{% for o in projects %}<tr><td><span style="color:{{ o.colour }}">●</span> {{ o.name }}{% include "projects/_operational_badge.html" with project=o %}</td>
 <td>{{ o.client|default:"—" }}</td><td>{{ o.members.count }}</td><td>{{ o.tasks.count }}</td>
 <td>{% if o.billable_default %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</td>
 <td>{{ o.get_status_display }}</td>

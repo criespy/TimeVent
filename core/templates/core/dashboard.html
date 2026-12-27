@@ -117,7 +117,7 @@
 <div class="row row-cards">
   {% for card in manager_cards.project_cards %}
   <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
-    <div class="fw-bold"><a href="{% url 'project_detail' card.project.pk %}">{{ card.project.name }}</a></div>
+    <div class="fw-bold"><a href="{% url 'project_detail' card.project.pk %}">{{ card.project.name }}</a>{% include "projects/_operational_badge.html" with project=card.project %}</div>
     <div class="text-muted">
       {% if card.project.client %}{{ card.project.client.name }} · {% endif %}
       {{ card.member_count }} {% trans "members" %}
@@ -142,7 +142,7 @@
            aria-valuenow="{{ card.bar_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
     </div>
     {% endif %}
-    <div class="mt-1">{% include "projects/_tasks_completed.html" with tasks_complete=card.tasks_complete task_count=card.task_count tasks_percent=card.tasks_percent %}</div>
+    <div class="mt-1">{% include "projects/_tasks_completed.html" with project=card.project tasks_complete=card.tasks_complete task_count=card.task_count tasks_percent=card.tasks_percent %}</div>
   </div></div></div>
   {% empty %}
   <div class="col-12 text-muted">{% trans "No projects yet." %}</div>

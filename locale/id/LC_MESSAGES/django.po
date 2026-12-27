@@ -1195,3 +1195,25 @@ msgstr "Tugas: %(complete)s/%(total)s selesai (%(percent)s%%)"
 
 msgid "Tasks completed"
 msgstr "Tugas selesai"
+
+
+msgid "Operational"
+msgstr "Operasional"
+
+msgid "Operational is standing support work (e.g. IT Support): its tasks are reusable categories without a schedule."
+msgstr "Operasional adalah pekerjaan dukungan tetap (mis. IT Support): tugasnya berupa kategori yang dipakai ulang tanpa jadwal."
+
+msgid "Operational tasks are reusable categories and cannot be marked complete."
+msgstr "Tugas operasional adalah kategori yang dipakai ulang dan tidak dapat ditandai selesai."
+
+msgid "Operational tasks are reusable categories and cannot be reopened."
+msgstr "Tugas operasional adalah kategori yang dipakai ulang dan tidak dapat dibuka kembali."
+
+msgid "Optional for operational categories."
+msgstr "Opsional untuk kategori operasional."
+
+msgid "This field is required."
+msgstr "Kolom ini wajib diisi."
+
+msgid "Type"
+msgstr "Jenis"

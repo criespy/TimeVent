@@ -26,11 +26,12 @@ class ProjectForm(ColourMixin, forms.ModelForm):
     class Meta:
         model = Project
         fields = [
-            "name", "client", "colour", "billable_default",
+            "name", "kind", "client", "colour", "billable_default",
             "estimated_hours", "hourly_rate", "status",
         ]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control"}),
+            "kind": forms.Select(attrs={"class": "form-select"}),
             "client": forms.Select(attrs={"class": "form-select"}),
             "colour": forms.TextInput(
                 attrs={"class": "form-control", "type": "color"}
@@ -49,6 +50,9 @@ class ProjectForm(ColourMixin, forms.ModelForm):
         if not rates_enabled:
             # Rates hidden by default (D4): field absent, value untouched.
             self.fields.pop("hourly_rate")
+        # Kind defaults to a regular project when not submitted
+        # (the select always submits in the UI).
+        self.fields["kind"].required = False
         self.fields["client"].queryset = Client.objects.filter(active=True)
         self.fields["client"].empty_label = _("— internal (no client) —")
         if self.instance.pk:
@@ -58,6 +62,9 @@ class ProjectForm(ColourMixin, forms.ModelForm):
 
     def clean_colour(self):
         return self.clean_colour_value(self.cleaned_data["colour"])
+
+    def clean_kind(self):
+        return self.cleaned_data.get("kind") or Project.Kind.PROJECT
 
     def save(self, commit=True):
         project = super().save(commit=commit)
@@ -108,12 +115,26 @@ class TaskForm(forms.ModelForm):
             ),
         }
 
+    # InlineTaskForm sets this: the project is fixed by the page,
+    # not chosen in the form.
+    fixed_project = None
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Schedule is required in the console even though the model
-        # allows null (legacy tasks); editing one means filling it in.
+        # Schedule is required for regular project tasks even though
+        # the model allows null (legacy tasks); editing one means
+        # filling it in. Operational categories have no schedule:
+        # the fields stay optional there. The project may only be
+        # known at clean() time (chosen in this form), so the
+        # requirement is enforced in clean(), not field.required.
         for name in ("start_date", "due_date", "estimated_hours"):
-            self.fields[name].required = True
+            self.fields[name].required = False
+        if self._known_project() is not None \
+                and self._known_project().is_operational:
+            for name in ("start_date", "due_date", "estimated_hours"):
+                self.fields[name].help_text = _(
+                    "Optional for operational categories."
+                )
         if self.instance.pk:
             self.initial["assignees"] = list(
                 self.instance.assignees.values_list("pk", flat=True)
@@ -127,8 +148,23 @@ class TaskForm(forms.ModelForm):
             )
         return value
 
+    def _known_project(self):
+        """Project known before validation (inline form / edit), or
+        None when it is chosen in the form itself."""
+        if self.fixed_project is not None:
+            return self.fixed_project
+        if self.instance.pk and self.instance.project_id:
+            return self.instance.project
+        return None
+
     def clean(self):
         cleaned = super().clean()
+        project = cleaned.get("project") or self._known_project()
+        if project is not None and not project.is_operational:
+            for name in ("start_date", "due_date", "estimated_hours"):
+                if cleaned.get(name) in (None, "") \
+                        and name not in self.errors:
+                    self.add_error(name, _("This field is required."))
         start = cleaned.get("start_date")
         due = cleaned.get("due_date")
         if start and due and due < start:
@@ -178,6 +214,10 @@ class InlineTaskForm(TaskForm):
 
     class Meta(TaskForm.Meta):
         fields = ["name", "start_date", "due_date", "estimated_hours"]
+
+    def __init__(self, *args, project=None, **kwargs):
+        self.fixed_project = project
+        super().__init__(*args, **kwargs)
 
     def save_for_project(self, project):
         task = forms.ModelForm.save(self, commit=False)

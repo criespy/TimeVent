@@ -38,7 +38,13 @@ def enrich_tasks(tasks, now=None):
         if task_id not in last_activity or activity > last_activity[task_id]:
             last_activity[task_id] = activity
 
-    from .models import TaskAssignee
+    from .models import Project, TaskAssignee
+
+    kinds = dict(
+        Project.objects.filter(
+            pk__in={t.project_id for t in tasks}
+        ).values_list("pk", "kind")
+    )
 
     has_assignees = set(
         TaskAssignee.objects.filter(task_id__in=ids)
@@ -50,6 +56,7 @@ def enrich_tasks(tasks, now=None):
         task._has_entries = task.pk in has_entries
         task._has_assignees = task.pk in has_assignees
         task._last_activity = last_activity.get(task.pk)
+        task._project_kind = kinds.get(task.project_id)
     return tasks
 
 
@@ -73,8 +80,9 @@ def _is_manager_of_assignee(task, employee):
 
 
 def can_complete(task, user, employee):
-    """Assignees, their direct manager, or an admin may mark complete."""
-    if task.is_complete:
+    """Assignees, their direct manager, or an admin may mark complete.
+    Operational categories never complete."""
+    if task.is_operational or task.is_complete:
         return False
     if is_admin(user):
         return True
@@ -86,8 +94,9 @@ def can_complete(task, user, employee):
 
 
 def can_reopen(task, user, employee):
-    """Only the assignees' direct manager or an admin may reopen."""
-    if not task.is_complete:
+    """Only the assignees' direct manager or an admin may reopen.
+    Operational categories never complete, so never reopen."""
+    if task.is_operational or not task.is_complete:
         return False
     if is_admin(user):
         return True

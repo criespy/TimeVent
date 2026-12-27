@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-header d-flex flex-wrap align-items-center gap-3">
   <h2 class="page-title">
-    <span style="color:{{ project.colour }}">●</span> {{ project.name }}
+    <span style="color:{{ project.colour }}">●</span> {{ project.name }}{% include "projects/_operational_badge.html" %}
     {% if project.is_archived %}<span class="badge bg-dark">{% trans "Archived" %}</span>{% endif %}
   </h2>
   <span class="text-muted">{{ project.client|default:_("Internal project") }}</span>
@@ -44,14 +44,14 @@
       <span class="badge bg-green">{% trans "Complete" %} {{ counts.COMPLETE }}</span>
     </div>
   </div></div></div>
-  <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+  {% if not project.is_operational %}<div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
     <div class="text-muted">{% trans "Schedule" %}</div>
     <div class="mt-2 d-flex flex-wrap gap-1">
       {% if overdue %}<span class="badge bg-red">{% trans "Overdue" %} {{ overdue }}</span>{% endif %}
       {% if overrun %}<span class="badge bg-red">{% trans "Overrun" %} {{ overrun }}</span>{% endif %}
       {% if not overdue and not overrun %}<span class="badge bg-green-lt">{% trans "On-track" %}</span>{% endif %}
     </div>
-  </div></div></div>
+  </div></div></div>{% endif %}
 </div>
 
 <div class="card mb-3">

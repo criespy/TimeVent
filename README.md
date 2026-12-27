@@ -120,8 +120,9 @@ Built in slices:
 
 ## Task schedule and status
 
-- Every task has a schedule: start date, due date and estimated
-  hours (required in the console; tasks created before this feature
+- Every regular task has a schedule: start date, due date and
+  estimated hours (required in the console, optional for
+  operational categories — see below; tasks created before this feature
   keep working with an empty schedule and show no schedule badge
   until edited). Due date may not precede start date; the estimate
   must be positive.
@@ -147,6 +148,30 @@ Built in slices:
   problems (Overdue/Overrun) first — and a card per project with
   task counts by status, overdue/overrun counts, and hours logged
   vs the project estimate.
+
+## Operational projects (IT support etc.)
+
+Work that has no project of its own — repairing printers, helping
+users, resetting passwords — is tracked as an **Operational**
+project (Console → Project Setup → Type: Operational, client left
+empty), e.g. one standing "IT Support" project:
+
+- Its tasks are reusable **categories** created once ("Printer &
+  hardware", "User support", "Network", "Account & access",
+  "Meeting", "Admin"), assigned to the support team like any task.
+- Categories need no schedule: start date, due date and estimated
+  hours are optional, and they never show On-track / Overrun /
+  Overdue badges, cannot be marked complete, and are excluded from
+  the task-completion percentage. Archive a category in Task Setup
+  when it is no longer used.
+- The specific job goes in the entry **description** ("Printer
+  lt.2 paper jam — Bu Sari"); timer and manual entry work as usual.
+- Support hours appear next to project hours in Team and Reports
+  (summary/detailed/weekly and exports), so the share of time spent
+  on support is visible. The project estimate can be used as a
+  monthly cap for the hours bar.
+- One-off bigger jobs (migrate the mail server, install CCTV)
+  still belong in a regular project with a schedule.
 
 ## Local development
 

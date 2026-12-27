@@ -648,6 +648,11 @@ def dashboard_cards(user, employee):
         .select_related("project").prefetch_related("assignees")
     )
     all_tasks = {t.pk: t for t in assigned_tasks + project_tasks}
+    # One object per task everywhere below, so enrichment and
+    # can_complete/can_reopen land on the objects actually rendered
+    # (employee cards use assigned_tasks, project cards the other).
+    assigned_tasks = [all_tasks[t.pk] for t in assigned_tasks]
+    project_tasks = [all_tasks[t.pk] for t in project_tasks]
     task_progress.enrich_tasks(all_tasks.values())
     for task in all_tasks.values():
         task.can_complete = task_progress.can_complete(

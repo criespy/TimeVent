@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.http import HttpResponseBadRequest
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
@@ -169,7 +170,8 @@ def _inline_assignees(employee, admin, project):
 
 def _inline_task_form(employee, admin, project, data=None):
     # Unique prefix per project: many forms share the accordion page.
-    form = InlineTaskForm(data, prefix=f"p{project.pk}")
+    form = InlineTaskForm(data, prefix=f"p{project.pk}",
+                          project=project)
     form.fields["assignees"].queryset = _inline_assignees(
         employee, admin, project
     )
@@ -518,10 +520,16 @@ def task_complete(request, pk):
     A running timer on it keeps running; the task just leaves the
     pickers."""
     task = get_object_or_404(
-        Task.objects.prefetch_related("assignees"), pk=pk
+        Task.objects.select_related("project")
+        .prefetch_related("assignees"), pk=pk
     )
     profile = get_profile(request.user)
     employee = profile.employee if profile else None
+    if task.is_operational:
+        return HttpResponseBadRequest(_(
+            "Operational tasks are reusable categories and cannot "
+            "be marked complete."
+        ))
     if task.is_complete:
         messages.info(request, _("Task is already complete."))
         return _task_action_redirect(request)
@@ -540,10 +548,16 @@ def task_complete(request, pk):
 def task_reopen(request, pk):
     """Manager of an assignee / admin reopens a completed task."""
     task = get_object_or_404(
-        Task.objects.prefetch_related("assignees"), pk=pk
+        Task.objects.select_related("project")
+        .prefetch_related("assignees"), pk=pk
     )
     profile = get_profile(request.user)
     employee = profile.employee if profile else None
+    if task.is_operational:
+        return HttpResponseBadRequest(_(
+            "Operational tasks are reusable categories and cannot "
+            "be reopened."
+        ))
     if not task.is_complete:
         messages.info(request, _("Task is not complete."))
         return _task_action_redirect(request)

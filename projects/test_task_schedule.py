@@ -379,7 +379,12 @@ class MigrationTests(TransactionTestCase):
         try:
             executor.loader.build_graph()
             executor.migrate(
-                [("projects", "0002_task_schedule_status")]
+                [("projects", "0003_project_kind")]
+            )
+            # Pre-kind projects land on the PROJECT default.
+            self.assertEqual(
+                Project.objects.get(pk=project.pk).kind,
+                Project.Kind.PROJECT,
             )
             done_now = Task.objects.get(pk=done.pk)
             archived_now = Task.objects.get(pk=archived.pk)
@@ -390,5 +395,5 @@ class MigrationTests(TransactionTestCase):
         finally:
             executor.loader.build_graph()
             executor.migrate(
-                [("projects", "0002_task_schedule_status")]
+                [("projects", "0003_project_kind")]
             )

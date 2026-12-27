@@ -62,7 +62,7 @@
     {% for row in project_progress %}
     <div class="mb-3">
       <div class="d-flex justify-content-between">
-        <span>{{ row.project.name }}</span>
+        <span>{{ row.project.name }}{% include "projects/_operational_badge.html" with project=row.project %}</span>
         <span class="text-muted">
           {{ row.seconds|duration_hm }} / {{ row.estimated_hours }} {% trans "hours" %}
           ({{ row.percent }}%)
@@ -72,7 +72,7 @@
         <div class="progress-bar" role="progressbar" style="width: {{ row.bar_percent }}%"
              aria-valuenow="{{ row.bar_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
       </div>
-      <div class="mt-1">{% include "projects/_tasks_completed.html" with tasks_complete=row.tasks_complete task_count=row.task_count tasks_percent=row.tasks_percent %}</div>
+      <div class="mt-1">{% include "projects/_tasks_completed.html" with project=row.project tasks_complete=row.tasks_complete task_count=row.task_count tasks_percent=row.tasks_percent %}</div>
     </div>
     {% endfor %}
   </div>
