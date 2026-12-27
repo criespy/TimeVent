@@ -6,8 +6,11 @@ so it stays a text file); an uploaded logo wins everywhere. The
 workspace-settings preview shows the default icon with a note.
 """
 
+import tempfile
+from pathlib import Path
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from .models import UserProfile, WorkspaceSettings
@@ -78,6 +81,26 @@ class DefaultBrandingTests(TestCase):
         response = self.client.get(reverse("login"))
         self.assertContains(response, workspace.logo.url)
         self.assertNotContains(response, DEFAULT_ICON)
+
+
+class UploadedLogoServingTests(TestCase):
+    """The uploaded logo must serve with DEBUG off (production).
+
+    Regression: media was only wired under DEBUG, so the live logo
+    (imported settings pointing at media/logo/...) 404'd.
+    """
+
+    def test_media_served_with_debug_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logo = Path(tmp) / "logo" / "example.png"
+            logo.parent.mkdir(parents=True)
+            logo.write_bytes(b"\x89PNG-fake")
+            with override_settings(DEBUG=False, MEDIA_ROOT=tmp):
+                response = self.client.get("/media/logo/example.png")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(
+                b"".join(response.streaming_content), b"\x89PNG-fake"
+            )
 
 
 class SettingsPreviewTests(TestCase):
