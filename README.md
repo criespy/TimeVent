@@ -28,6 +28,11 @@ Built in slices:
   (task progress across direct reports, running timers, project
   progress vs estimate), summary/detailed/weekly reports with
   filters, CSV (UTF-8 BOM) and Excel (.xlsx) export.
+- [x] **Task schedule + manager dashboard**: task start/due dates and
+  estimated hours, derived status (New / Assigned / On Progress /
+  Complete) and schedule badges (On-track / Overrun / Overdue),
+  mark-complete/reopen, employee + project cards on the manager
+  dashboard.
 - [ ] Slice 5 — Deploy (Docker + reverse proxy).
 
 ## Tracking rules
@@ -103,6 +108,36 @@ Built in slices:
   and only for managers/admins — never for members, never in exports
   while rates are off. Excel export uses `openpyxl` (in
   `requirements.txt`; rebuild the Docker image to pick it up).
+
+## Task schedule and status
+
+- Every task has a schedule: start date, due date and estimated
+  hours (required in the console; tasks created before this feature
+  keep working with an empty schedule and show no schedule badge
+  until edited). Due date may not precede start date; the estimate
+  must be positive.
+- Task status is derived, never stored: **New** (no assignees, no
+  entries), **Assigned** (has assignees), **On Progress** (any entry
+  exists, timer or manual), **Complete** (marked complete, with who
+  and when recorded). Assignees, their direct manager, or an admin
+  can mark a task complete; only the manager or an admin can reopen
+  it. Both actions are audited. A completed (or archived) task leaves
+  the timer/manual pickers; reopening restores it. Completing does
+  not stop a running timer on the task.
+- Schedule status is derived from actual logged hours (running
+  timers count to now) and the due date: **Overrun** when actual
+  hours exceed the estimate, **Overdue** when today (Asia/Jakarta)
+  is past the due date — both badges can show at once — otherwise
+  **On-track**. Completed tasks freeze their final schedule state
+  (completed late stays Overdue). Status and badges appear in the
+  console task list, the team page, task-grouped reports (including
+  CSV/Excel export) and the dashboard cards.
+- The manager dashboard (admins see everyone) adds a card per team
+  member — assigned projects, assigned tasks with status/schedule
+  badges, due date and actual vs estimated hours, running timer,
+  problems (Overdue/Overrun) first — and a card per project with
+  task counts by status, overdue/overrun counts, and hours logged
+  vs the project estimate.
 
 ## Local development
 

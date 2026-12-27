@@ -106,7 +106,9 @@ class ConsoleCrudTests(TestCase):
         project = Project.objects.get(name="Website")
         self.assertIn(self.member_emp, project.members.all())
         self.client.post(reverse("console_task_create"), {
-            "project": project.pk, "name": "Design", "status": "ACTIVE",
+            "project": project.pk, "name": "Design",
+            "start_date": "2026-12-01", "due_date": "2026-12-31",
+            "estimated_hours": "16",
             "assignees": [self.member_emp.pk],
         })
         self.assertTrue(Task.objects.filter(name="Design").exists())

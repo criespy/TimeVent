@@ -44,6 +44,10 @@
     <table class="table table-vcenter card-table">
       <thead><tr>
         <th>{% if group == 'task' %}{% trans "Task" %}{% elif group == 'member' %}{% trans "Member" %}{% else %}{% trans "Project" %}{% endif %}</th>
+        {% if group == 'task' %}<th>{% trans "Status" %}</th>
+        <th>{% trans "Due date" %}</th>
+        <th class="text-end">{% trans "Estimated hours" %}</th>
+        <th class="text-end">{% trans "Actual (all time)" %}</th>{% endif %}
         <th class="text-end">{% trans "Total" %}</th>
         <th class="text-end">{% trans "Share" %}</th>
         <th class="text-end">{% trans "Entries" %}</th>
@@ -53,6 +57,12 @@
       {% for row in summary_rows %}
         <tr>
           <td>{{ row.name }}</td>
+          {% if group == 'task' %}
+          <td class="text-nowrap">{% if row.task %}{% include "projects/_task_badges.html" with task=row.task %}{% else %}—{% endif %}</td>
+          <td class="text-nowrap">{{ row.task.due_date|date:"Y-m-d"|default:"—" }}</td>
+          <td class="text-end">{% if row.task and row.task.estimated_hours %}{{ row.task.estimated_hours }}{% else %}—{% endif %}</td>
+          <td class="text-end">{% if row.task %}{{ row.task.actual_seconds|duration_hm }}{% if row.task.estimate_percent is not None %} <span class="text-muted">({{ row.task.estimate_percent }}%)</span>{% endif %}{% else %}—{% endif %}</td>
+          {% endif %}
           <td class="text-end fw-bold">{{ row.seconds|duration_hm }}</td>
           <td class="text-end">{{ row.share }}%</td>
           <td class="text-end">{{ row.entries }}</td>
@@ -61,6 +71,7 @@
       {% endfor %}
         <tr>
           <td class="fw-bold">{% trans "Total" %}</td>
+          {% if group == 'task' %}<td></td><td></td><td></td><td></td>{% endif %}
           <td class="text-end fw-bold">{{ total_seconds|duration_hm }}</td>
           <td class="text-end">100%</td>
           <td class="text-end">{{ entry_count }}</td>

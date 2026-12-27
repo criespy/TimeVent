@@ -1,5 +1,8 @@
+from decimal import Decimal
+
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from core.models import Employee
@@ -120,24 +123,53 @@ class TaskQuerySet(models.QuerySet):
         ).distinct()
 
     def active(self):
-        return self.filter(status=Task.Status.ACTIVE)
+        """Trackable tasks: not archived and not complete."""
+        return self.filter(archived=False, completed_at__isnull=True)
 
 
 class Task(models.Model):
-    class Status(models.TextChoices):
-        ACTIVE = "ACTIVE", _("Active")
-        DONE = "DONE", _("Done")
-        ARCHIVED = "ARCHIVED", _("Archived")
+    """A unit of work with a schedule and an hour estimate.
+
+    Status is derived, never stored (except completion): Complete if
+    ``completed_at`` is set, else On Progress once any entry exists,
+    else Assigned once it has assignees, else New. Schedule status
+    (On-track / Overrun / Overdue) is derived from actual logged
+    hours vs ``estimated_hours`` and today vs ``due_date``; Overrun
+    and Overdue can apply at the same time. ``archived`` only hides
+    the task from pickers.
+    """
+
+    class DerivedStatus(models.TextChoices):
+        NEW = "NEW", _("New")
+        ASSIGNED = "ASSIGNED", _("Assigned")
+        ON_PROGRESS = "ON_PROGRESS", _("On Progress")
+        COMPLETE = "COMPLETE", _("Complete")
+
+    class ScheduleStatus(models.TextChoices):
+        ON_TRACK = "ON_TRACK", _("On-track")
+        OVERRUN = "OVERRUN", _("Overrun")
+        OVERDUE = "OVERDUE", _("Overdue")
 
     project = models.ForeignKey(
         Project, verbose_name=_("Project"),
         on_delete=models.CASCADE, related_name="tasks",
     )
     name = models.CharField(_("Name"), max_length=200)
-    status = models.CharField(
-        _("Status"), max_length=10, choices=Status.choices,
-        default=Status.ACTIVE,
+    start_date = models.DateField(_("Start date"), null=True, blank=True)
+    due_date = models.DateField(_("Due date"), null=True, blank=True)
+    estimated_hours = models.DecimalField(
+        _("Estimated hours"), max_digits=10, decimal_places=2,
+        null=True, blank=True,
     )
+    completed_at = models.DateTimeField(
+        _("Completed at"), null=True, blank=True
+    )
+    completed_by = models.ForeignKey(
+        Employee, verbose_name=_("Completed by"),
+        null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="completed_tasks",
+    )
+    archived = models.BooleanField(_("Archived"), default=False)
     assignees = models.ManyToManyField(
         Employee, through="TaskAssignee", related_name="tasks", blank=True
     )
@@ -153,6 +185,100 @@ class Task(models.Model):
 
     def __str__(self):
         return f"{self.project} / {self.name}"
+
+    # -- derived status ------------------------------------------------
+    # List pages pre-attach ``_actual_seconds`` / ``_has_entries`` /
+    # ``_has_assignees`` via projects.task_progress.enrich_tasks to
+    # avoid per-task queries; the fallbacks query directly.
+
+    @property
+    def is_complete(self):
+        return self.completed_at is not None
+
+    @property
+    def actual_seconds(self):
+        cached = getattr(self, "_actual_seconds", None)
+        if cached is not None:
+            return cached
+        now = timezone.now()
+        total = 0.0
+        for started, ended in self.time_entries.values_list(
+            "started_at", "ended_at"
+        ):
+            total += max(((ended or now) - started).total_seconds(), 0)
+        return total
+
+    @property
+    def actual_hours(self):
+        return Decimal(str(self.actual_seconds)) / Decimal(3600)
+
+    @property
+    def has_entries(self):
+        cached = getattr(self, "_has_entries", None)
+        if cached is not None:
+            return cached
+        return self.time_entries.exists()
+
+    @property
+    def has_assignees(self):
+        cached = getattr(self, "_has_assignees", None)
+        if cached is not None:
+            return cached
+        return self.assignees.exists()
+
+    @property
+    def derived_status(self):
+        if self.is_complete:
+            return self.DerivedStatus.COMPLETE
+        if self.has_entries:
+            return self.DerivedStatus.ON_PROGRESS
+        if self.has_assignees:
+            return self.DerivedStatus.ASSIGNED
+        return self.DerivedStatus.NEW
+
+    @property
+    def derived_status_label(self):
+        return self.DerivedStatus(self.derived_status).label
+
+    @property
+    def schedule_statuses(self):
+        """List of ScheduleStatus values; empty for legacy tasks with
+        no schedule fields. Overrun and Overdue can both appear."""
+        if not self.due_date and not self.estimated_hours:
+            return []
+        statuses = []
+        if self.estimated_hours and self.actual_hours > self.estimated_hours:
+            statuses.append(self.ScheduleStatus.OVERRUN)
+        if self.due_date:
+            if self.is_complete:
+                done_day = timezone.localtime(self.completed_at).date()
+                overdue = done_day > self.due_date
+            else:
+                overdue = timezone.localdate() > self.due_date
+            if overdue:
+                statuses.append(self.ScheduleStatus.OVERDUE)
+        if not statuses:
+            statuses.append(self.ScheduleStatus.ON_TRACK)
+        return statuses
+
+    @property
+    def schedule_status_labels(self):
+        return [self.ScheduleStatus(s).label
+                for s in self.schedule_statuses]
+
+    @property
+    def schedule_badges(self):
+        return [
+            {"key": s, "label": self.ScheduleStatus(s).label}
+            for s in self.schedule_statuses
+        ]
+
+    @property
+    def estimate_percent(self):
+        """Actual as % of estimate (None without an estimate)."""
+        if not self.estimated_hours:
+            return None
+        return round(float(self.actual_hours / self.estimated_hours * 100), 1)
 
 
 class TaskAssignee(models.Model):

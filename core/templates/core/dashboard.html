@@ -59,6 +59,96 @@
   </div></div></div>
 </div>
 
+
+{% if manager_cards %}
+<h3 class="mt-4">{% trans "Team members" %}</h3>
+<div class="row row-cards">
+  {% for card in manager_cards.employee_cards %}
+  <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+    <div class="d-flex align-items-center">
+      <div>
+        <div class="fw-bold">{{ card.employee.name }}</div>
+        <div class="text-muted">{{ card.employee.department }}</div>
+      </div>
+      {% if card.running %}
+      <span class="badge bg-green ms-auto">{% trans "Running" %}</span>
+      {% endif %}
+    </div>
+    {% if card.running %}
+    <div class="text-muted mt-1">
+      {{ card.running.project.name }}{% if card.running.task %} / {{ card.running.task.name }}{% endif %}
+      · {% trans "since" %} {{ card.running.started_at|date:"H:i" }}
+    </div>
+    {% endif %}
+    <div class="mt-2">
+      <span class="text-muted">{% trans "Assigned projects" %}:</span>
+      {{ card.project_names|join:", "|default:"—" }}
+    </div>
+    <div class="mt-2">
+      <span class="text-muted">{% trans "Assigned tasks" %}:</span>
+      {% for task in card.tasks %}
+      <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+        <span>{{ task.name }} <span class="text-muted">({{ task.project.name }})</span></span>
+        {% include "projects/_task_badges.html" %}
+        <span class="text-muted">
+          {% if task.due_date %}{% trans "Due" %} {{ task.due_date|date:"Y-m-d" }} · {% endif %}
+          {{ task.actual_seconds|duration_hm }}{% if task.estimated_hours %} / {{ task.estimated_hours }} {% trans "hours" %}{% endif %}
+        </span>
+        {% include "projects/_task_complete_button.html" %}
+      </div>
+      {% empty %}
+      <div class="text-muted">{% trans "No assigned tasks." %}</div>
+      {% endfor %}
+      {% if card.more_tasks %}
+      <div class="mt-1">
+        <a href="{% url 'team' %}?member={{ card.employee.pk }}">
+          {% blocktrans with count=card.more_tasks %}+{{ count }} more{% endblocktrans %}
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div></div></div>
+  {% empty %}
+  <div class="col-12 text-muted">{% trans "No team members yet." %}</div>
+  {% endfor %}
+</div>
+
+<h3 class="mt-4">{% trans "Projects" %}</h3>
+<div class="row row-cards">
+  {% for card in manager_cards.project_cards %}
+  <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+    <div class="fw-bold">{{ card.project.name }}</div>
+    <div class="text-muted">
+      {% if card.project.client %}{{ card.project.client.name }} · {% endif %}
+      {{ card.member_count }} {% trans "members" %}
+    </div>
+    <div class="mt-2 d-flex flex-wrap gap-1">
+      <span class="badge bg-secondary">{% trans "New" %} {{ card.counts.NEW }}</span>
+      <span class="badge bg-yellow">{% trans "Assigned" %} {{ card.counts.ASSIGNED }}</span>
+      <span class="badge bg-blue">{% trans "On Progress" %} {{ card.counts.ON_PROGRESS }}</span>
+      <span class="badge bg-green">{% trans "Complete" %} {{ card.counts.COMPLETE }}</span>
+      {% if card.overdue %}<span class="badge bg-red">{% trans "Overdue" %} {{ card.overdue }}</span>{% endif %}
+      {% if card.overrun %}<span class="badge bg-red">{% trans "Overrun" %} {{ card.overrun }}</span>{% endif %}
+    </div>
+    <div class="mt-2">
+      {{ card.seconds|duration_hm }} {% trans "logged" %}
+      {% if card.project.estimated_hours %}
+        / {{ card.project.estimated_hours }} {% trans "hours" %} ({{ card.percent }}%)
+      {% endif %}
+    </div>
+    {% if card.percent is not None %}
+    <div class="progress mt-1">
+      <div class="progress-bar" role="progressbar" style="width: {{ card.bar_percent }}%"
+           aria-valuenow="{{ card.bar_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+    </div>
+    {% endif %}
+  </div></div></div>
+  {% empty %}
+  <div class="col-12 text-muted">{% trans "No projects yet." %}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
 {% if employee %}
 <div class="card mt-3">
   <div class="card-header d-flex align-items-center">

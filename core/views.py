@@ -28,6 +28,7 @@ User = get_user_model()
 def dashboard(request):
     from django.utils import timezone
 
+    from tracking import reports as tracking_reports
     from tracking import services as tracking_services
     from tracking.models import TimeEntry
 
@@ -94,6 +95,9 @@ def dashboard(request):
         ),
         "running_entry": running,
         "long_timer": bool(running and running.is_long_running),
+        "manager_cards": tracking_reports.dashboard_cards(
+            request.user, employee
+        ),
         "recent_entries": (
             TimeEntry.objects.filter(employee=employee)
             .select_related("project", "task")

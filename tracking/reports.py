@@ -235,6 +235,28 @@ def team_context(request, employee, filters):
         row["member_breakdown"] = sorted(
             row["members"].items(), key=lambda kv: -kv[1]
         )
+    # Schedule/status from all-time actuals (not just the range).
+    from projects import task_progress
+
+    task_objs = {
+        t.pk: t
+        for t in task_progress.enrich_tasks(
+            Task.objects.filter(
+                pk__in=[r["task_id"] for r in tasks
+                        if r["task_id"] != "none"]
+            ).select_related("project").prefetch_related("assignees")
+        )
+    }
+    for row in tasks:
+        task = task_objs.get(row["task_id"])
+        row["task"] = task
+        if task is not None:
+            task.can_complete = task_progress.can_complete(
+                task, request.user, employee
+            )
+            task.can_reopen = task_progress.can_reopen(
+                task, request.user, employee
+            )
 
     # Per-member (all scoped members, even with zero hours).
     monday = services.week_start(timezone.localdate())
@@ -343,6 +365,7 @@ def summary_rows(entries, group):
         row = groups.setdefault(key, {
             "name": name, "seconds": 0, "entries": 0,
             "amount": Decimal(0),
+            "task_id": e.task_id if group == "task" else None,
         })
         row["seconds"] += e.range_seconds
         row["entries"] += 1
@@ -351,6 +374,19 @@ def summary_rows(entries, group):
     rows = sorted(groups.values(), key=lambda r: -r["seconds"])
     for row in rows:
         row["share"] = _share(row["seconds"], total)
+    if group == "task":
+        from projects import task_progress
+
+        task_objs = {
+            t.pk: t
+            for t in task_progress.enrich_tasks(
+                Task.objects.filter(
+                    pk__in=[e.task_id for e in entries if e.task_id]
+                ).select_related("project").prefetch_related("assignees")
+            )
+        }
+        for row in rows:
+            row["task"] = task_objs.get(row.get("task_id"))
     return rows, total
 
 
@@ -452,6 +488,12 @@ def export_table(report_type, group, entries, filters, amounts):
         group_label, _("Duration"), _("Hours"), _("Share %"),
         _("Entries"),
     ]
+    if group == "task":
+        headers += [
+            _("Status"), _("Schedule"), _("Start date"),
+            _("Due date"), _("Estimated hours"),
+            _("Actual hours (all time)"),
+        ]
     if amounts:
         headers.append(_("Amount"))
     rows_data, total = summary_rows(entries, group)
@@ -461,6 +503,24 @@ def export_table(report_type, group, entries, filters, amounts):
             r["name"], services.format_duration(r["seconds"]),
             _decimal_hours(r["seconds"]), r["share"], r["entries"],
         ]
+        if group == "task":
+            task = r.get("task")
+            if task is not None:
+                row += [
+                    str(task.derived_status_label),
+                    ", ".join(
+                        str(label)
+                        for label in task.schedule_status_labels
+                    ),
+                    task.start_date.isoformat()
+                    if task.start_date else "",
+                    task.due_date.isoformat() if task.due_date else "",
+                    float(task.estimated_hours)
+                    if task.estimated_hours else "",
+                    _decimal_hours(task.actual_seconds),
+                ]
+            else:
+                row += ["", "", "", "", "", ""]
         if amounts:
             row.append(round(float(r["amount"]), 2))
         rows.append(row)
@@ -468,6 +528,8 @@ def export_table(report_type, group, entries, filters, amounts):
         _("Total"), services.format_duration(total),
         _decimal_hours(total), 100.0 if total else 0.0, len(entries),
     ]
+    if group == "task":
+        total_row += ["", "", "", "", "", ""]
     if amounts:
         total_row.append(round(float(sum(
             (e.amount for e in entries if e.amount is not None),
@@ -527,3 +589,140 @@ def export_response(report_type, group, entries, filters, amounts, fmt):
         )
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
+
+
+def dashboard_cards(user, employee):
+    """Manager dashboard cards: one per direct report (admin: all
+    active employees except self) + project cards. None for members."""
+    if not is_managerish(user, employee):
+        return None
+    from projects import task_progress
+    from projects.models import ProjectMember
+
+    employees = list(team_employees(user, employee))
+    if is_admin(user) and employee is not None:
+        employees = [e for e in employees if e.pk != employee.pk]
+    employee_ids = [e.pk for e in employees]
+
+    if is_admin(user):
+        projects = list(
+            Project.objects.active().select_related("client")
+            .order_by("name")
+        )
+    else:
+        projects = list(
+            Project.objects.active().select_related("client").filter(
+                Q(memberships__employee=employee)
+                | Q(memberships__employee_id__in=employee_ids)
+            ).distinct().order_by("name")
+        )
+    project_ids = [p.pk for p in projects]
+
+    assigned_tasks = list(
+        Task.objects.filter(assignees__id__in=employee_ids, archived=False)
+        .select_related("project").prefetch_related("assignees")
+        .distinct()
+    )
+    project_tasks = list(
+        Task.objects.filter(project_id__in=project_ids, archived=False)
+        .select_related("project").prefetch_related("assignees")
+    )
+    all_tasks = {t.pk: t for t in assigned_tasks + project_tasks}
+    task_progress.enrich_tasks(all_tasks.values())
+    for task in all_tasks.values():
+        task.can_complete = task_progress.can_complete(
+            task, user, employee
+        )
+        task.can_reopen = task_progress.can_reopen(task, user, employee)
+
+    memberships = defaultdict(list)
+    member_counts = defaultdict(set)
+    for m in ProjectMember.objects.filter(
+        Q(employee_id__in=employee_ids) | Q(project_id__in=project_ids)
+    ).select_related("project"):
+        if m.employee_id in employee_ids:
+            memberships[m.employee_id].append(m.project)
+        if m.project_id in project_ids:
+            member_counts[m.project_id].add(m.employee_id)
+
+    running = {
+        e.employee_id: e
+        for e in TimeEntry.objects.filter(
+            employee_id__in=employee_ids, ended_at__isnull=True
+        ).select_related("project", "task")
+    }
+
+    def task_sort_key(task):
+        problem = any(
+            s in (Task.ScheduleStatus.OVERRUN,
+                  Task.ScheduleStatus.OVERDUE)
+            for s in task.schedule_statuses
+        )
+        return (
+            0 if problem else 1,
+            1 if task.is_complete else 0,
+            task.due_date is None,
+            task.due_date or date.max,
+            task.name,
+        )
+
+    employee_cards = []
+    for emp in employees:
+        tasks = sorted(
+            (t for t in assigned_tasks
+             if emp.pk in {a.pk for a in t.assignees.all()}),
+            key=task_sort_key,
+        )
+        project_names = sorted(
+            {p.name for p in memberships.get(emp.pk, [])}
+            | {t.project.name for t in tasks}
+        )
+        employee_cards.append({
+            "employee": emp,
+            "running": running.get(emp.pk),
+            "project_names": project_names,
+            "tasks": tasks[:8],
+            "more_tasks": max(len(tasks) - 8, 0),
+        })
+
+    now = timezone.now()
+    project_seconds = defaultdict(float)
+    for project_id, started, ended in TimeEntry.objects.filter(
+        project_id__in=project_ids
+    ).values_list("project_id", "started_at", "ended_at"):
+        project_seconds[project_id] += max(
+            ((ended or now) - started).total_seconds(), 0
+        )
+
+    project_cards = []
+    for project in projects:
+        tasks = [t for t in project_tasks if t.project_id == project.pk]
+        counts = {status: 0 for status in Task.DerivedStatus.values}
+        overdue = overrun = 0
+        for task in tasks:
+            counts[task.derived_status] += 1
+            if Task.ScheduleStatus.OVERDUE in task.schedule_statuses:
+                overdue += 1
+            if Task.ScheduleStatus.OVERRUN in task.schedule_statuses:
+                overrun += 1
+        seconds = project_seconds.get(project.pk, 0)
+        percent = None
+        if project.estimated_hours:
+            percent = round(
+                float(Decimal(str(seconds)) / Decimal(3600)
+                      / project.estimated_hours * 100), 1
+            )
+        project_cards.append({
+            "project": project,
+            "member_count": len(member_counts.get(project.pk, set())),
+            "counts": counts,
+            "overdue": overdue,
+            "overrun": overrun,
+            "seconds": seconds,
+            "percent": percent,
+            "bar_percent": min(percent, 100) if percent is not None else None,
+        })
+    return {
+        "employee_cards": employee_cards,
+        "project_cards": project_cards,
+    }

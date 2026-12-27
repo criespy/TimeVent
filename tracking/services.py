@@ -133,7 +133,7 @@ def _validate_project_task(employee, project, task):
             raise ValidationError(
                 _("That task does not belong to the chosen project.")
             )
-        if task.status != Task.Status.ACTIVE:
+        if task.archived or task.is_complete:
             raise ValidationError(
                 _('Task "%(task)s" is not active.') % {"task": task.name}
             )

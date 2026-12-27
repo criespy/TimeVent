@@ -1,11 +1,17 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from core import audit
 from core.models import WorkspaceSettings
-from core.permissions import admin_required
+from core.permissions import admin_required, get_profile
+
+from . import task_progress
 
 from .forms import BulkAssignForm, ClientForm, ProjectForm, TagForm, TaskForm
 from .models import Client, Project, Tag, Task
@@ -140,9 +146,20 @@ def project_toggle_archive(request, pk):
 
 @admin_required
 def task_list(request):
-    tasks = Task.objects.select_related("project").prefetch_related(
-        "assignees"
+    tasks = task_progress.enrich_tasks(
+        Task.objects.select_related("project").prefetch_related(
+            "assignees"
+        )
     )
+    profile = get_profile(request.user)
+    employee = profile.employee if profile else None
+    for task in tasks:
+        task.can_complete = task_progress.can_complete(
+            task, request.user, employee
+        )
+        task.can_reopen = task_progress.can_reopen(
+            task, request.user, employee
+        )
     return render(request, "projects/task_list.html", {"tasks": tasks})
 
 
@@ -173,18 +190,70 @@ def task_edit(request, pk):
 @require_POST
 def task_toggle_archive(request, pk):
     task = get_object_or_404(Task, pk=pk)
-    task.status = (
-        Task.Status.ACTIVE if task.status == Task.Status.ARCHIVED
-        else Task.Status.ARCHIVED
-    )
-    task.save(update_fields=["status", "updated_at"])
+    task.archived = not task.archived
+    task.save(update_fields=["archived", "updated_at"])
     audit.record(request.user,
-                 "task.reactivate" if task.status == Task.Status.ACTIVE
+                 "task.reactivate" if not task.archived
                  else "task.archive", task)
-    messages.success(request, _("Task reactivated.")
-                     if task.status == Task.Status.ACTIVE
+    messages.success(request,
+                     _("Task reactivated.") if not task.archived
                      else _("Task archived."))
     return redirect("console_task_list")
+
+
+def _task_action_redirect(request):
+    nxt = request.POST.get("next") or ""
+    if nxt and url_has_allowed_host_and_scheme(
+        nxt, allowed_hosts={request.get_host()}
+    ):
+        return redirect(nxt)
+    return redirect("dashboard")
+
+
+@login_required
+@require_POST
+def task_complete(request, pk):
+    """Assignee / their manager / admin marks a task complete.
+    A running timer on it keeps running; the task just leaves the
+    pickers."""
+    task = get_object_or_404(
+        Task.objects.prefetch_related("assignees"), pk=pk
+    )
+    profile = get_profile(request.user)
+    employee = profile.employee if profile else None
+    if task.is_complete:
+        messages.info(request, _("Task is already complete."))
+        return _task_action_redirect(request)
+    if not task_progress.can_complete(task, request.user, employee):
+        raise PermissionDenied
+    task.completed_at = timezone.now()
+    task.completed_by = employee
+    task.save(update_fields=["completed_at", "completed_by", "updated_at"])
+    audit.record(request.user, "task.complete", task)
+    messages.success(request, _("Task marked complete."))
+    return _task_action_redirect(request)
+
+
+@login_required
+@require_POST
+def task_reopen(request, pk):
+    """Manager of an assignee / admin reopens a completed task."""
+    task = get_object_or_404(
+        Task.objects.prefetch_related("assignees"), pk=pk
+    )
+    profile = get_profile(request.user)
+    employee = profile.employee if profile else None
+    if not task.is_complete:
+        messages.info(request, _("Task is not complete."))
+        return _task_action_redirect(request)
+    if not task_progress.can_reopen(task, request.user, employee):
+        raise PermissionDenied
+    task.completed_at = None
+    task.completed_by = None
+    task.save(update_fields=["completed_at", "completed_by", "updated_at"])
+    audit.record(request.user, "task.reopen", task)
+    messages.success(request, _("Task reopened."))
+    return _task_action_redirect(request)
 
 
 # --------------------------------------------------------------------- tags

@@ -88,19 +88,54 @@ class TaskForm(forms.ModelForm):
 
     class Meta:
         model = Task
-        fields = ["project", "name", "status"]
+        fields = [
+            "project", "name", "start_date", "due_date",
+            "estimated_hours",
+        ]
         widgets = {
             "project": forms.Select(attrs={"class": "form-select"}),
             "name": forms.TextInput(attrs={"class": "form-control"}),
-            "status": forms.Select(attrs={"class": "form-select"}),
+            "start_date": forms.DateInput(
+                attrs={"class": "form-control", "type": "date"},
+                format="%Y-%m-%d",
+            ),
+            "due_date": forms.DateInput(
+                attrs={"class": "form-control", "type": "date"},
+                format="%Y-%m-%d",
+            ),
+            "estimated_hours": forms.NumberInput(
+                attrs={"class": "form-control", "step": "0.25", "min": "0"}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Schedule is required in the console even though the model
+        # allows null (legacy tasks); editing one means filling it in.
+        for name in ("start_date", "due_date", "estimated_hours"):
+            self.fields[name].required = True
         if self.instance.pk:
             self.initial["assignees"] = list(
                 self.instance.assignees.values_list("pk", flat=True)
             )
+
+    def clean_estimated_hours(self):
+        value = self.cleaned_data.get("estimated_hours")
+        if value is not None and value <= 0:
+            raise forms.ValidationError(
+                _("Estimated hours must be more than zero.")
+            )
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        start = cleaned.get("start_date")
+        due = cleaned.get("due_date")
+        if start and due and due < start:
+            self.add_error(
+                "due_date", _("Due date cannot be before start date.")
+            )
+        return cleaned
 
     def save(self, commit=True):
         task = super().save(commit=commit)

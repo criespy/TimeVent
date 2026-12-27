@@ -85,7 +85,9 @@
     <table class="table table-vcenter card-table">
       <thead><tr>
         <th>{% trans "Task" %}</th>
+        <th>{% trans "Status" %}</th>
         <th class="text-end">{% trans "Total" %}</th>
+        <th class="text-end">{% trans "Estimate" %}</th>
         <th class="text-end">{% trans "Share" %}</th>
         <th>{% trans "Members" %}</th>
         <th class="text-end">{% trans "Entries" %}</th>
@@ -97,9 +99,12 @@
         <tr>
           <td>
             <a href="?{% querystring task=row.task_id %}">{{ row.task_name }}</a>
-            <div class="text-muted">{{ row.project_name }}</div>
+            <div class="text-muted">{{ row.project_name }}{% if row.task and row.task.due_date %} · {% trans "Due" %} {{ row.task.due_date|date:"Y-m-d" }}{% endif %}</div>
+            {% if row.task %}{% include "projects/_task_complete_button.html" with task=row.task %}{% endif %}
           </td>
+          <td class="text-nowrap">{% if row.task %}{% include "projects/_task_badges.html" with task=row.task %}{% else %}—{% endif %}</td>
           <td class="text-end fw-bold">{{ row.seconds|duration_hm }}</td>
+          <td class="text-end text-nowrap">{% if row.task and row.task.estimated_hours %}{{ row.task.actual_seconds|duration_hm }} / {{ row.task.estimated_hours }} {% trans "hours" %} ({{ row.task.estimate_percent }}%){% else %}—{% endif %}</td>
           <td class="text-end">{{ row.share }}%</td>
           <td>
             {% for name, seconds in row.member_breakdown %}

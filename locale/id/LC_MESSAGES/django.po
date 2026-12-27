@@ -1026,3 +1026,106 @@ msgstr "entri"
 
 msgid "hours"
 msgstr "jam"
+
+msgid "Actual"
+msgstr "Aktual"
+
+msgid "Actual (all time)"
+msgstr "Aktual (semua waktu)"
+
+msgid "Actual hours (all time)"
+msgstr "Jam aktual (semua waktu)"
+
+msgid "Assigned"
+msgstr "Ditugaskan"
+
+msgid "Assigned projects"
+msgstr "Proyek yang ditugaskan"
+
+msgid "Assigned tasks"
+msgstr "Tugas yang ditugaskan"
+
+msgid "Complete"
+msgstr "Selesai"
+
+msgid "Completed at"
+msgstr "Selesai pada"
+
+msgid "Completed by"
+msgstr "Diselesaikan oleh"
+
+msgid "Due"
+msgstr "Jatuh tempo"
+
+msgid "Due date"
+msgstr "Tanggal jatuh tempo"
+
+msgid "Due date cannot be before start date."
+msgstr "Tanggal jatuh tempo tidak boleh sebelum tanggal mulai."
+
+msgid "Estimate"
+msgstr "Estimasi"
+
+msgid "Estimated hours must be more than zero."
+msgstr "Estimasi jam harus lebih dari nol."
+
+msgid "Mark complete"
+msgstr "Tandai selesai"
+
+msgid "New"
+msgstr "Baru"
+
+msgid "No assigned tasks."
+msgstr "Tidak ada tugas yang ditugaskan."
+
+msgid "No team members yet."
+msgstr "Belum ada anggota tim."
+
+msgid "On Progress"
+msgstr "Sedang Berjalan"
+
+msgid "On-track"
+msgstr "Sesuai Jadwal"
+
+msgid "Overdue"
+msgstr "Terlambat"
+
+msgid "Overrun"
+msgstr "Melebihi Estimasi"
+
+msgid "Reopen"
+msgstr "Buka kembali"
+
+msgid "Schedule"
+msgstr "Jadwal"
+
+msgid "Start date"
+msgstr "Tanggal mulai"
+
+msgid "Task is already complete."
+msgstr "Tugas sudah selesai."
+
+msgid "Task is not complete."
+msgstr "Tugas belum selesai."
+
+msgid "Task marked complete."
+msgstr "Tugas ditandai selesai."
+
+msgid "Task reopened."
+msgstr "Tugas dibuka kembali."
+
+msgid "Team members"
+msgstr "Anggota tim"
+
+msgid "logged"
+msgstr "tercatat"
+
+msgid "members"
+msgstr "anggota"
+
+msgid "since"
+msgstr "sejak"
+
+#, python-format
+msgid "+%(count)s more"
+msgstr "+%(count)s lagi"
