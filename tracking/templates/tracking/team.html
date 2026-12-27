@@ -79,10 +79,15 @@
 {% endif %}
 
 <div class="card mb-3">
-  <div class="card-header"><h3 class="card-title">{% trans "Task progress" %}</h3></div>
+  <div class="card-header d-flex align-items-center">
+    <h3 class="card-title">{% trans "Task progress" %}</h3>
+    <span class="text-muted ms-auto">{% trans "Showing" %}
+      <span data-filter-count-for="team-tasks"></span></span>
+  </div>
   {% if task_rows %}
   <div class="table-responsive">
-    <table class="table table-vcenter card-table">
+    <table class="table table-vcenter card-table" id="team-tasks"
+           data-table-filters data-no-results="{% trans 'No matching rows.' %}">
       <thead><tr>
         <th>{% trans "Task" %}</th>
         <th>{% trans "Status" %}</th>
@@ -93,6 +98,18 @@
         <th class="text-end">{% trans "Entries" %}</th>
         <th>{% trans "Last activity" %}</th>
         {% if show_amounts %}<th class="text-end">{% trans "Amount" %}</th>{% endif %}
+      </tr>
+      <tr class="table-filter-row">
+        <th><input type="search" class="form-control form-control-sm"
+                   data-filter-col="0" placeholder="{% trans 'Search' %}"
+                   aria-label="{% trans 'Task' %}"></th>
+        <th>{% include "projects/_task_filter_selects.html" with col=1 %}</th>
+        <th></th><th></th><th></th>
+        <th><input type="search" class="form-control form-control-sm"
+                   data-filter-col="5" placeholder="{% trans 'Search' %}"
+                   aria-label="{% trans 'Members' %}"></th>
+        <th></th><th></th>
+        {% if show_amounts %}<th></th>{% endif %}
       </tr></thead>
       <tbody>
       {% for row in task_rows %}
@@ -102,7 +119,7 @@
             <div class="text-muted">{{ row.project_name }}{% if row.task and row.task.due_date %} · {% trans "Due" %} {{ row.task.due_date|date:"Y-m-d" }}{% endif %}</div>
             {% if row.task %}{% include "projects/_task_complete_button.html" with task=row.task %}{% endif %}
           </td>
-          <td class="text-nowrap">{% if row.task %}{% include "projects/_task_badges.html" with task=row.task %}{% else %}—{% endif %}</td>
+          <td class="text-nowrap" data-filter-value="{% if row.task %}{{ row.task.derived_status }} {{ row.task.schedule_statuses|join:' ' }}{% endif %}">{% if row.task %}{% include "projects/_task_badges.html" with task=row.task %}{% else %}—{% endif %}</td>
           <td class="text-end fw-bold">{{ row.seconds|duration_hm }}</td>
           <td class="text-end text-nowrap">{% if row.task and row.task.estimated_hours %}{{ row.task.actual_seconds|duration_hm }} / {{ row.task.estimated_hours }} {% trans "hours" %} ({{ row.task.estimate_percent }}%){% else %}—{% endif %}</td>
           <td class="text-end">{{ row.share }}%</td>

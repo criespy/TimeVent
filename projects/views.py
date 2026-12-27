@@ -8,18 +8,18 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from core import audit
-from core.models import WorkspaceSettings
+from core.models import Employee, WorkspaceSettings
 from core.permissions import admin_required, get_profile
 
-from . import task_progress
+from . import project_summary, task_progress
 
 from .forms import BulkAssignForm, ClientForm, ProjectForm, TagForm, TaskForm
-from .models import Client, Project, Tag, Task
+from .models import Client, Project, Tag, Task, TaskAssignee
 
 
-def _form_page(request, form, title):
+def _form_page(request, form, title, next_url=""):
     return render(request, "core/form_page.html",
-                  {"form": form, "title": title})
+                  {"form": form, "title": title, "next_url": next_url})
 
 
 # ------------------------------------------------------------------ clients
@@ -142,6 +142,128 @@ def project_toggle_archive(request, pk):
     return redirect("console_project_list")
 
 
+# ------------------------------------------------------- project view
+# Non-console /projects/ pages for everyone (assigned-only; managers
+# also see their direct reports' projects). The console above stays
+# admin-only master data.
+
+@login_required
+def project_browse_list(request):
+    # Active projects only; archived ones stay reachable by direct
+    # link (detail marks them) and in the console.
+    projects = project_summary.visible_projects(request.user).active()
+    return render(request, "projects/project_browse_list.html", {
+        "summaries": project_summary.summarize_projects(projects),
+    })
+
+
+@login_required
+def project_browse_detail(request, pk):
+    from collections import defaultdict
+
+    from django.db.models import Count, Q
+
+    from tracking.models import TimeEntry
+
+    _profile, employee, admin, managerish = \
+        project_summary.actor_flags(request.user)
+    project = get_object_or_404(
+        project_summary.visible_projects(request.user), pk=pk
+    )
+
+    # Manager/admin see every (non-archived) task in the project;
+    # members only tasks under the assigned-only rule.
+    if managerish:
+        tasks_qs = Task.objects.filter(project=project, archived=False)
+    else:
+        tasks_qs = Task.objects.visible_to(employee).filter(
+            project=project, archived=False
+        )
+    tasks = task_progress.enrich_tasks(
+        tasks_qs.select_related("project").prefetch_related("assignees")
+    )
+    for task in tasks:
+        task.can_complete = task_progress.can_complete(
+            task, request.user, employee
+        )
+        task.can_reopen = task_progress.can_reopen(
+            task, request.user, employee
+        )
+    # Header counts follow the displayed (scoped) task set; logged
+    # hours are the whole project's, against its estimate.
+    counts, overdue, overrun = project_summary.summarize_tasks(tasks)
+    logged = project_summary.project_seconds([project.pk]).get(
+        project.pk, 0
+    )
+    percent = project_summary._percent(project, logged)
+
+    # Members panel: hours on this project, assigned tasks, running.
+    now = timezone.now()
+    member_seconds = defaultdict(float)
+    for employee_id, started, ended in TimeEntry.objects.filter(
+        project=project
+    ).values_list("employee_id", "started_at", "ended_at"):
+        member_seconds[employee_id] += max(
+            ((ended or now) - started).total_seconds(), 0
+        )
+    assigned_counts = {
+        row["employee_id"]: row["n"]
+        for row in TaskAssignee.objects.filter(
+            task__project=project, task__archived=False
+        ).values("employee_id").annotate(n=Count("id"))
+    }
+    running = {
+        entry.employee_id: entry
+        for entry in TimeEntry.objects.filter(
+            project=project, ended_at__isnull=True
+        ).select_related("employee", "task")
+    }
+    member_rows = [{
+        "employee": member,
+        "seconds": member_seconds.get(member.pk, 0),
+        "assigned_tasks": assigned_counts.get(member.pk, 0),
+        "running": running.get(member.pk),
+    } for member in project.members.all()]
+    member_rows.sort(key=lambda r: -r["seconds"])
+
+    # Recent entries scoped like reports: member own, manager own +
+    # direct reports, admin all.
+    recent_qs = TimeEntry.objects.filter(project=project) \
+        .select_related("employee", "task")
+    if not admin:
+        if managerish and employee is not None:
+            recent_qs = recent_qs.filter(
+                Q(employee=employee) | Q(employee__manager=employee)
+            )
+        elif employee is not None:
+            recent_qs = recent_qs.filter(employee=employee)
+        else:
+            recent_qs = recent_qs.none()
+    recent_entries = list(recent_qs.order_by("-started_at")[:10])
+    for entry in recent_entries:
+        entry.elapsed_seconds = entry.duration(now).total_seconds()
+
+    assignees = sorted(
+        {a.pk: a for task in tasks for a in task.assignees.all()}.values(),
+        key=lambda e: e.name,
+    )
+    return render(request, "projects/project_browse_detail.html", {
+        "project": project,
+        "tasks": tasks,
+        "counts": counts,
+        "overdue": overdue,
+        "overrun": overrun,
+        "logged_seconds": logged,
+        "percent": percent,
+        "bar_percent": min(percent, 100) if percent is not None else None,
+        "member_rows": member_rows,
+        "recent_entries": recent_entries,
+        "assignees": assignees,
+        "can_add_task": managerish,
+        "show_team_link": managerish,
+    })
+
+
 # -------------------------------------------------------------------- tasks
 
 @admin_required
@@ -160,18 +282,57 @@ def task_list(request):
         task.can_reopen = task_progress.can_reopen(
             task, request.user, employee
         )
-    return render(request, "projects/task_list.html", {"tasks": tasks})
+    assignees = sorted(
+        {a.pk: a for task in tasks for a in task.assignees.all()}.values(),
+        key=lambda e: e.name,
+    )
+    return render(request, "projects/task_list.html",
+                  {"tasks": tasks, "assignees": assignees})
 
 
-@admin_required
+@login_required
 def task_create(request):
-    form = TaskForm(request.POST or None)
+    """Admin (console, any project) or manager (scoped to projects
+    visible on /projects/: own + direct reports'). Supports
+    ?project=<pk> prefill and ?next=<path> return, used by the
+    project view's Add-task button."""
+    from django.db.models import Q
+
+    _profile, employee, admin, managerish = \
+        project_summary.actor_flags(request.user)
+    if not managerish:
+        raise PermissionDenied
+    allowed_projects = (
+        Project.objects.all() if admin
+        else project_summary.visible_projects(request.user).active()
+    )
+    initial = {}
+    raw_project = request.GET.get("project") or ""
+    if raw_project.isdigit() and allowed_projects.filter(
+        pk=int(raw_project)
+    ).exists():
+        initial["project"] = int(raw_project)
+    form = TaskForm(request.POST or None, initial=initial)
+    if not admin:
+        form.fields["project"].queryset = allowed_projects
+        form.fields["assignees"].queryset = Employee.objects.filter(
+            Q(pk=employee.pk) | Q(manager=employee)
+            | Q(projects__in=allowed_projects),
+            active=True,
+        ).distinct()
+    next_url = request.POST.get("next") or request.GET.get("next") or ""
     if request.method == "POST" and form.is_valid():
         task = form.save()
         audit.record(request.user, "task.create", task)
         messages.success(request, _("Task created."))
-        return redirect("console_task_list")
-    return _form_page(request, form, _("Add task"))
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}
+        ):
+            return redirect(next_url)
+        if admin:
+            return redirect("console_task_list")
+        return redirect("project_detail", pk=task.project_id)
+    return _form_page(request, form, _("Add task"), next_url=next_url)
 
 
 @admin_required

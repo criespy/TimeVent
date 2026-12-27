@@ -220,6 +220,19 @@ class Task(models.Model):
         return self.time_entries.exists()
 
     @property
+    def last_activity(self):
+        """Latest entry end (now while a timer runs), or None."""
+        if hasattr(self, "_last_activity"):
+            return self._last_activity
+        now = timezone.now()
+        latest = None
+        for ended in self.time_entries.values_list("ended_at", flat=True):
+            activity = ended or now
+            if latest is None or activity > latest:
+                latest = activity
+        return latest
+
+    @property
     def has_assignees(self):
         cached = getattr(self, "_has_assignees", None)
         if cached is not None:

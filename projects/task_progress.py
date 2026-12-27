@@ -26,6 +26,7 @@ def enrich_tasks(tasks, now=None):
 
     seconds = defaultdict(float)
     has_entries = set()
+    last_activity = {}
     for task_id, started, ended in TimeEntry.objects.filter(
         task_id__in=ids
     ).values_list("task_id", "started_at", "ended_at"):
@@ -33,6 +34,9 @@ def enrich_tasks(tasks, now=None):
         seconds[task_id] += max(
             ((ended or now) - started).total_seconds(), 0
         )
+        activity = ended or now
+        if task_id not in last_activity or activity > last_activity[task_id]:
+            last_activity[task_id] = activity
 
     from .models import TaskAssignee
 
@@ -45,6 +49,7 @@ def enrich_tasks(tasks, now=None):
         task._actual_seconds = seconds.get(task.pk, 0.0)
         task._has_entries = task.pk in has_entries
         task._has_assignees = task.pk in has_assignees
+        task._last_activity = last_activity.get(task.pk)
     return tasks
 
 

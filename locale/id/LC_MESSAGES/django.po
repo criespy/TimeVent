@@ -1129,3 +1129,39 @@ msgstr "sejak"
 #, python-format
 msgid "+%(count)s more"
 msgstr "+%(count)s lagi"
+
+msgid "All assignees"
+msgstr "Semua penanggung jawab"
+
+msgid "All schedules"
+msgstr "Semua jadwal"
+
+msgid "All statuses"
+msgstr "Semua status"
+
+msgid "Estimate vs actual"
+msgstr "Estimasi vs aktual"
+
+msgid "Internal project"
+msgstr "Proyek internal"
+
+msgid "Logged"
+msgstr "Tercatat"
+
+msgid "Logged vs estimate"
+msgstr "Tercatat vs estimasi"
+
+msgid "No entries yet."
+msgstr "Belum ada entri."
+
+msgid "No matching rows."
+msgstr "Tidak ada baris yang cocok."
+
+msgid "No members yet."
+msgstr "Belum ada anggota."
+
+msgid "Search"
+msgstr "Cari"
+
+msgid "Showing"
+msgstr "Menampilkan"

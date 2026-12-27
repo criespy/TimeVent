@@ -5,6 +5,7 @@ from django.urls import include, path
 urlpatterns = [
     path("", include("core.urls")),
     path("", include("tracking.urls")),
+    path("projects/", include("projects.browse_urls")),
     path("console/projects/", include("projects.urls")),
 ]
 

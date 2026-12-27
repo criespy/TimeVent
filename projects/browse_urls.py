@@ -1,0 +1,10 @@
+from django.urls import path
+
+from . import views
+
+# Non-console project view, mounted at /projects/ (the console
+# master-data pages live under /console/projects/ via urls.py).
+urlpatterns = [
+    path("", views.project_browse_list, name="project_list"),
+    path("<int:pk>/", views.project_browse_detail, name="project_detail"),
+]

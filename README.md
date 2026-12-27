@@ -33,6 +33,13 @@ Built in slices:
   Complete) and schedule badges (On-track / Overrun / Overdue),
   mark-complete/reopen, employee + project cards on the manager
   dashboard.
+- [x] **Project view + header filters**: `/projects/` list and
+  `/projects/<id>/` detail for everyone (assigned-only; managers
+  also see direct reports' projects) with task table, members panel
+  and recent entries; lightweight client-side table header filters
+  (no library) on the project pages, console task list and Team
+  task table. Managers can add tasks scoped to their visible
+  projects.
 - [ ] Slice 5 — Deploy (Docker + reverse proxy).
 
 ## Tracking rules

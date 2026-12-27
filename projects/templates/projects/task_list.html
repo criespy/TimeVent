@@ -2,20 +2,46 @@
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center">
 <h2 class="page-title">{% trans "Tasks" %}</h2>
+<span class="text-muted">{% trans "Showing" %}
+  <span data-filter-count-for="console-tasks"></span></span>
 <a class="btn btn-primary" href="{% url 'console_task_create' %}">{% trans "Add task" %}</a></div>
-<div class="card mt-2"><div class="table-responsive"><table class="table table-vcenter card-table">
-<thead><tr>
+<div class="card mt-2"><div class="table-responsive">
+<table class="table table-vcenter card-table" id="console-tasks"
+       data-table-filters data-no-results="{% trans 'No matching rows.' %}">
+<thead>
+<tr>
 <th>{% trans "Task" %}</th><th>{% trans "Project" %}</th>
 <th>{% trans "Status" %}</th>
 <th>{% trans "Start date" %}</th><th>{% trans "Due date" %}</th>
 <th class="text-end">{% trans "Estimated hours" %}</th>
 <th class="text-end">{% trans "Actual" %}</th>
 <th>{% trans "Assignees" %}</th><th></th>
-</tr></thead>
+</tr>
+<tr class="table-filter-row">
+<th><input type="search" class="form-control form-control-sm"
+           data-filter-col="0" placeholder="{% trans 'Search' %}"
+           aria-label="{% trans 'Task' %}"></th>
+<th><input type="search" class="form-control form-control-sm"
+           data-filter-col="1" placeholder="{% trans 'Search' %}"
+           aria-label="{% trans 'Project' %}"></th>
+<th>{% include "projects/_task_filter_selects.html" with col=2 %}</th>
+<th></th>
+<th><input type="search" class="form-control form-control-sm"
+           data-filter-col="4" placeholder="YYYY-MM-DD"
+           aria-label="{% trans 'Due date' %}"></th>
+<th></th><th></th>
+<th><select class="form-select form-select-sm" data-filter-col="7"
+            aria-label="{% trans 'Assignees' %}">
+  <option value="">{% trans "All assignees" %}</option>
+  {% for e in assignees %}<option value="{{ e.name }}">{{ e.name }}</option>{% endfor %}
+</select></th>
+<th></th>
+</tr>
+</thead>
 <tbody>{% for task in tasks %}<tr>
 <td>{{ task.name }}</td>
 <td>{{ task.project.name }}</td>
-<td class="text-nowrap">{% include "projects/_task_badges.html" %}</td>
+<td class="text-nowrap" data-filter-value="{{ task.derived_status }} {{ task.schedule_statuses|join:' ' }}{% if task.archived %} ARCHIVED{% endif %}">{% include "projects/_task_badges.html" %}</td>
 <td class="text-nowrap">{{ task.start_date|date:"Y-m-d"|default:"—" }}</td>
 <td class="text-nowrap">{{ task.due_date|date:"Y-m-d"|default:"—" }}</td>
 <td class="text-end">{% if task.estimated_hours %}{{ task.estimated_hours }}{% else %}—{% endif %}</td>
@@ -26,6 +52,6 @@
 <a class="btn btn-sm" href="{% url 'console_task_edit' task.pk %}">{% trans "Edit" %}</a>
 <form method="post" action="{% url 'console_task_toggle' task.pk %}" class="d-inline">{% csrf_token %}
 <button class="btn btn-sm btn-outline-secondary">{% if task.archived %}{% trans "Reactivate" %}{% else %}{% trans "Archive" %}{% endif %}</button></form></td></tr>
-{% empty %}<tr><td colspan="9" class="text-muted">{% trans "No tasks yet." %}</td></tr>{% endfor %}
+{% empty %}<tr data-filter-skip><td colspan="9" class="text-muted">{% trans "No tasks yet." %}</td></tr>{% endfor %}
 </tbody></table></div></div>
 {% endblock %}

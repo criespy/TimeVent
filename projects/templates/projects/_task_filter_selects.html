@@ -1,0 +1,13 @@
+{% load i18n %}<select class="form-select form-select-sm mb-1" data-filter-col="{{ col }}" data-filter-match="token" aria-label="{% trans 'Status' %}">
+<option value="">{% trans "All statuses" %}</option>
+<option value="NEW">{% trans "New" %}</option>
+<option value="ASSIGNED">{% trans "Assigned" %}</option>
+<option value="ON_PROGRESS">{% trans "On Progress" %}</option>
+<option value="COMPLETE">{% trans "Complete" %}</option>
+</select>
+<select class="form-select form-select-sm" data-filter-col="{{ col }}" data-filter-match="token" aria-label="{% trans 'Schedule' %}">
+<option value="">{% trans "All schedules" %}</option>
+<option value="ON_TRACK">{% trans "On-track" %}</option>
+<option value="OVERRUN">{% trans "Overrun" %}</option>
+<option value="OVERDUE">{% trans "Overdue" %}</option>
+</select>

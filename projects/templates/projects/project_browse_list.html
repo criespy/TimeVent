@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load i18n tracking_tags %}
+{% block title %}{% trans "Projects" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center gap-3">
+  <h2 class="page-title">{% trans "Projects" %}</h2>
+  <span class="text-muted">{% trans "Showing" %}
+    <span data-filter-count-for="project-list"></span></span>
+</div>
+<div class="card mt-2"><div class="table-responsive">
+<table class="table table-vcenter card-table" id="project-list"
+       data-table-filters data-no-results="{% trans 'No matching rows.' %}">
+<thead>
+<tr>
+  <th>{% trans "Project" %}</th>
+  <th>{% trans "Client" %}</th>
+  <th class="text-end">{% trans "Members" %}</th>
+  <th>{% trans "Tasks" %}</th>
+  <th>{% trans "Schedule" %}</th>
+  <th>{% trans "Logged vs estimate" %}</th>
+</tr>
+<tr class="table-filter-row">
+  <th><input type="search" class="form-control form-control-sm"
+             data-filter-col="0" placeholder="{% trans 'Search' %}"
+             aria-label="{% trans 'Project' %}"></th>
+  <th><input type="search" class="form-control form-control-sm"
+             data-filter-col="1" placeholder="{% trans 'Search' %}"
+             aria-label="{% trans 'Client' %}"></th>
+  <th></th>
+  <th></th>
+  <th><select class="form-select form-select-sm" data-filter-col="4"
+              data-filter-match="token" aria-label="{% trans 'Schedule' %}">
+    <option value="">{% trans "All schedules" %}</option>
+    <option value="OVERRUN">{% trans "Overrun" %}</option>
+    <option value="OVERDUE">{% trans "Overdue" %}</option>
+    <option value="ON_TRACK">{% trans "On-track" %}</option>
+  </select></th>
+  <th></th>
+</tr>
+</thead>
+<tbody>
+{% for row in summaries %}
+<tr>
+  <td><span style="color:{{ row.project.colour }}">●</span>
+    <a href="{% url 'project_detail' row.project.pk %}">{{ row.project.name }}</a></td>
+  <td>{{ row.project.client|default:"—" }}</td>
+  <td class="text-end">{{ row.member_count }}</td>
+  <td class="text-nowrap">
+    <span class="badge bg-secondary">{% trans "New" %} {{ row.counts.NEW }}</span>
+    <span class="badge bg-yellow">{% trans "Assigned" %} {{ row.counts.ASSIGNED }}</span>
+    <span class="badge bg-blue">{% trans "On Progress" %} {{ row.counts.ON_PROGRESS }}</span>
+    <span class="badge bg-green">{% trans "Complete" %} {{ row.counts.COMPLETE }}</span>
+  </td>
+  <td class="text-nowrap" data-filter-value="{% if row.overrun %}OVERRUN {% endif %}{% if row.overdue %}OVERDUE{% endif %}{% if not row.overrun and not row.overdue %}ON_TRACK{% endif %}">
+    {% if row.overdue %}<span class="badge bg-red">{% trans "Overdue" %} {{ row.overdue }}</span>{% endif %}
+    {% if row.overrun %}<span class="badge bg-red">{% trans "Overrun" %} {{ row.overrun }}</span>{% endif %}
+    {% if not row.overdue and not row.overrun %}<span class="badge bg-green-lt">{% trans "On-track" %}</span>{% endif %}
+  </td>
+  <td class="text-nowrap">
+    {{ row.seconds|duration_hm }} {% trans "logged" %}
+    {% if row.project.estimated_hours %}
+      / {{ row.project.estimated_hours }} {% trans "hours" %} ({{ row.percent }}%)
+    {% endif %}
+    {% if row.percent is not None %}
+    <div class="progress mt-1" style="min-width: 8rem">
+      <div class="progress-bar" role="progressbar" style="width: {{ row.bar_percent }}%"
+           aria-valuenow="{{ row.bar_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+    </div>
+    {% endif %}
+  </td>
+</tr>
+{% empty %}
+<tr data-filter-skip><td colspan="6" class="text-muted">{% trans "No projects yet." %}</td></tr>
+{% endfor %}
+</tbody></table></div></div>
+{% endblock %}
