@@ -1174,3 +1174,9 @@ msgstr "Buka proyek"
 
 msgid "Search projects"
 msgstr "Cari proyek"
+
+msgid "Project Setup"
+msgstr "Pengaturan Proyek"
+
+msgid "Task Setup"
+msgstr "Pengaturan Tugas"
