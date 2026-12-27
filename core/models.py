@@ -30,6 +30,13 @@ class Employee(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def initials(self):
+        """Avatar initials (no photo field): first letters of the
+        first two name words, uppercased."""
+        words = [w for w in self.name.split() if w]
+        return "".join(w[0] for w in words[:2]).upper() or "?"
+
     def clean(self):
         if self.manager_id and self.pk and self.manager_id == self.pk:
             raise ValidationError(_("An employee cannot be their own manager."))

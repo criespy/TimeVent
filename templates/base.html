@@ -19,17 +19,39 @@
     .badge.bg-yellow { color: var(--tblr-yellow-fg); }
     .badge.bg-secondary { color: var(--tblr-secondary-fg); }
     .badge.bg-dark { color: var(--tblr-dark-fg); }
+    /* Brand: 64x64 logo beside the app title; long titles wrap
+       within the sidebar width instead of overflowing. */
+    .navbar-brand { display: flex; align-items: center; gap: 0.75rem;
+                    white-space: normal; min-width: 0; margin-inline: 0; }
+    .brand-logo { width: 64px; height: 64px; object-fit: contain;
+                  flex: 0 0 auto; }
+    .brand-mark { width: 64px; height: 64px; flex: 0 0 auto;
+                  display: flex; align-items: center;
+                  justify-content: center; font-size: 2.5rem;
+                  line-height: 1; }
+    .brand-title { min-width: 0; overflow-wrap: anywhere;
+                   line-height: 1.2; font-weight: 600; }
+    .sidebar-user .dropdown-menu { width: 100%; }
   </style>
 </head>
 <body>
 <div class="page">
   {% if user.is_authenticated %}
-  <aside class="navbar navbar-vertical navbar-expand-lg">
-    <div class="container-fluid">
-      <a class="navbar-brand" href="{% url 'dashboard' %}">
-        {% if workspace.logo %}<img src="{{ workspace.logo.url }}" alt="" height="28">
-        {% else %}<span class="brand-accent">●</span> {{ workspace.app_name }}{% endif %}
-      </a>
+  <aside class="navbar navbar-vertical navbar-expand-lg navbar-floating d-print-none">
+    <div class="container-fluid d-flex flex-column h-100">
+      <div class="d-flex align-items-center w-100">
+        <a class="navbar-brand" href="{% url 'dashboard' %}">
+          {% if workspace.logo %}<img class="brand-logo" src="{{ workspace.logo.url }}" alt="" width="64" height="64">
+          {% else %}<span class="brand-mark brand-accent" aria-hidden="true">●</span>{% endif %}
+          <span class="brand-title">{{ workspace.app_name }}</span>
+        </a>
+        <button class="navbar-toggler ms-auto d-lg-none" type="button"
+                data-bs-toggle="collapse" data-bs-target="#sidebar-menu"
+                aria-controls="sidebar-menu" aria-expanded="false"
+                aria-label="{% trans 'Toggle navigation' %}">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
       <div class="collapse navbar-collapse" id="sidebar-menu">
         <ul class="navbar-nav pt-lg-3">
           <li class="nav-item">
@@ -73,41 +95,52 @@
           {% endif %}
         </ul>
       </div>
+      <div class="sidebar-user dropup mt-auto w-100 border-top pt-2 pb-2">
+        <a href="#" class="nav-link dropdown-toggle d-flex align-items-center gap-2 px-2"
+           data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="avatar avatar-sm" aria-hidden="true">{% if profile %}{{ profile.employee.initials }}{% else %}{{ user.username|slice:":2"|upper }}{% endif %}</span>
+          <span class="min-w-0">
+            <span class="d-block text-truncate">{% if profile %}{{ profile.employee.name }}{% else %}{{ user.username }}{% endif %}</span>
+            {% if profile %}<span class="d-block text-muted small text-truncate">{{ profile.get_role_display }}{% if profile.employee.department %} · {{ profile.employee.department }}{% endif %}</span>{% endif %}
+          </span>
+        </a>
+        <div class="dropdown-menu">
+          <div class="dropdown-item-text">
+            <form method="post" action="{% url 'set_language' %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <label class="form-label" for="sidebar-language">{% trans "Language" %}</label>
+              <select id="sidebar-language" name="language" class="form-select form-select-sm"
+                      onchange="this.form.submit()">
+                <option value="en" {% if LANGUAGE_CODE == 'en' %}selected{% endif %}>English</option>
+                <option value="id" {% if LANGUAGE_CODE == 'id' %}selected{% endif %}>Bahasa Indonesia</option>
+              </select>
+            </form>
+          </div>
+          <div class="dropdown-item-text">
+            <form method="post" action="{% url 'set_theme' %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <input type="hidden" name="theme"
+                     value="{% if profile and profile.theme == 'dark' %}light{% else %}dark{% endif %}">
+              <button class="btn btn-sm btn-outline-secondary w-100" type="submit">
+                {% if profile and profile.theme == 'dark' %}{% trans "Light" %}{% else %}{% trans "Dark" %}{% endif %}
+              </button>
+            </form>
+          </div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item-text">
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-secondary w-100" type="submit">{% trans "Log out" %}</button>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   </aside>
   {% endif %}
   <div class="page-wrapper">
-    {% if user.is_authenticated %}
-    <header class="navbar navbar-expand-md d-print-none">
-      <div class="container-xl">
-        <div class="navbar-nav flex-row order-md-last ms-auto align-items-center gap-2">
-          <form method="post" action="{% url 'set_language' %}">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.path }}">
-            <select name="language" class="form-select form-select-sm"
-                    onchange="this.form.submit()" aria-label="{% trans 'Language' %}">
-              <option value="en" {% if LANGUAGE_CODE == 'en' %}selected{% endif %}>English</option>
-              <option value="id" {% if LANGUAGE_CODE == 'id' %}selected{% endif %}>Bahasa Indonesia</option>
-            </select>
-          </form>
-          <form method="post" action="{% url 'set_theme' %}">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.path }}">
-            <input type="hidden" name="theme"
-                   value="{% if profile and profile.theme == 'dark' %}light{% else %}dark{% endif %}">
-            <button class="btn btn-sm btn-outline-secondary" type="submit">
-              {% if profile and profile.theme == 'dark' %}{% trans "Light" %}{% else %}{% trans "Dark" %}{% endif %}
-            </button>
-          </form>
-          <span class="nav-link">{% if profile %}{{ profile.employee.name }}{% else %}{{ user.username }}{% endif %}</span>
-          <form method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button class="btn btn-sm btn-outline-secondary" type="submit">{% trans "Log out" %}</button>
-          </form>
-        </div>
-      </div>
-    </header>
-    {% endif %}
     {% include "tracking/timer_bar.html" %}
     <div class="page-body">
       <div class="container-xl">

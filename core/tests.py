@@ -52,6 +52,53 @@ class AuthTests(TestCase):
             self.assertIn(response.status_code, (302, 404))
 
 
+class SidebarLayoutTests(TestCase):
+    def setUp(self):
+        self.emp = make_employee("Member One", "member@example.com",
+                                 department="Engineering")
+        self.user, self.profile = make_user(self.emp, "member1")
+        self.client.force_login(self.user)
+
+    def test_floating_sidebar_no_top_header_user_submenu(self):
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, "navbar-vertical")
+        self.assertContains(response, "navbar-floating")
+        self.assertNotContains(response, "navbar-expand-md")
+        self.assertContains(response, "sidebar-user dropup")
+        for name in ("set_language", "set_theme", "logout"):
+            self.assertContains(response, f'action="{reverse(name)}"')
+        # Initials avatar + name + role/department in the submenu.
+        self.assertContains(response, ">MO<")
+        self.assertContains(response, "Member One")
+        self.assertContains(response, "Engineering")
+
+    def test_logo_64_and_title_both_shown(self):
+        workspace = WorkspaceSettings.get_solo()
+        workspace.app_name = "A Very Long Application Title That Wraps"
+        workspace.logo = "logos/example.png"
+        workspace.save()
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, 'class="brand-logo"')
+        self.assertContains(response, 'width="64" height="64"')
+        self.assertContains(
+            response,
+            '<span class="brand-title">'
+            "A Very Long Application Title That Wraps</span>",
+        )
+
+    def test_no_logo_mark_and_title(self):
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, "brand-mark")
+        self.assertContains(response, 'class="brand-title"')
+
+    def test_login_page_has_no_sidebar(self):
+        self.client.logout()
+        response = self.client.get(reverse("login"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "navbar-floating")
+        self.assertNotContains(response, 'class="sidebar-user')
+
+
 class ConsolePermissionTests(TestCase):
     def setUp(self):
         self.member_emp = make_employee("Member", "m@example.com")

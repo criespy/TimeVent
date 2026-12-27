@@ -1180,3 +1180,6 @@ msgstr "Pengaturan Proyek"
 
 msgid "Task Setup"
 msgstr "Pengaturan Tugas"
+
+msgid "Toggle navigation"
+msgstr "Buka/tutup navigasi"
