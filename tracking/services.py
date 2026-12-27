@@ -7,6 +7,8 @@ Rules (proposal §3.3, Slice 2 decisions documented in README):
 - Entries of one employee never overlap; the error names the conflict.
 - Only assigned, active projects/tasks can be tracked (admins: any
   active project, per Project.objects.visible_to).
+- Description, project, and task are all required to start a timer
+  (switch and continue included) and for manual create/edit.
 - Manual entries may not end in the future (5-minute clock-skew
   tolerance) and may not exceed 24 hours.
 """
@@ -114,6 +116,19 @@ def format_duration(seconds):
 
 
 # -------------------------------------------------------------- validation
+
+def _require_task_description(project, task, description):
+    """Every entry needs a task and a description (Aries, 2026-12-28:
+    no timer start without description, project, and task; manual
+    entries follow the same rule). Old rows may lack them and stay
+    viewable, but creating/editing/continuing requires both."""
+    if project is None:
+        raise ValidationError(_("Choose a project."))
+    if task is None:
+        raise ValidationError(_("Choose a task."))
+    if not (description or "").strip():
+        raise ValidationError(_("Description is required."))
+
 
 def _validate_project_task(employee, project, task):
     if project is None:
@@ -228,6 +243,7 @@ def start_timer(employee, project, task=None, description="",
                 tags=(), billable=None, now=None):
     """Start a timer, atomically stopping any running one (switch)."""
     now = now or timezone.now()
+    _require_task_description(project, task, description)
     _validate_project_task(employee, project, task)
     # Refuse before touching any running timer: starting (or
     # switching) inside a locked week is not allowed, and a timer
@@ -284,6 +300,21 @@ def continue_entry(employee, entry, now=None):
     """Restart a past own entry as a new running entry."""
     if entry.employee_id != employee.pk:
         raise ValidationError(_("You can only continue your own entries."))
+    if not (entry.description or "").strip() and entry.task_id is None:
+        raise ValidationError(
+            _("Cannot continue: this entry has no description and no "
+              "task. Edit the entry first, then continue it.")
+        )
+    if not (entry.description or "").strip():
+        raise ValidationError(
+            _("Cannot continue: this entry has no description. "
+              "Edit the entry first, then continue it.")
+        )
+    if entry.task_id is None:
+        raise ValidationError(
+            _("Cannot continue: this entry has no task. "
+              "Edit the entry first, then continue it.")
+        )
     return start_timer(
         employee,
         entry.project,
@@ -301,6 +332,7 @@ def continue_entry(employee, entry, now=None):
 def create_manual_entry(employee, project, started_at, ended_at,
                         task=None, description="", tags=(),
                         billable=None, now=None, actor_user=None):
+    _require_task_description(project, task, description)
     _validate_project_task(employee, project, task)
     _validate_manual_times(started_at, ended_at, now=now)
     admin_locked = _require_interval_open(
@@ -335,6 +367,7 @@ def update_entry(employee, entry, project, started_at, ended_at,
     owner governs overlap/assignment checks. Running entries keep
     ended_at=None when the caller passes ended_at=None."""
     admin_touch = _require_editable(entry, employee, actor_user)
+    _require_task_description(project, task, description)
     owner = entry.employee
     # Admins see every active project; owners only assigned ones.
     _validate_project_task(

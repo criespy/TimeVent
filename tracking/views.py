@@ -87,7 +87,19 @@ def timer_start(request):
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
     else:
-        messages.error(request, _("Could not start the timer."))
+        # Name the missing/invalid fields (description, project, and
+        # task are all required) instead of a generic failure.
+        parts = []
+        for field, errors in form.errors.items():
+            if field == "__all__":
+                parts.extend(errors)
+            else:
+                label = form.fields[field].label or field
+                parts.extend(f"{label}: {error}" for error in errors)
+        messages.error(
+            request,
+            " ".join(parts) or _("Could not start the timer."),
+        )
     return redirect(_safe_next(request, reverse("entries")))
 
 

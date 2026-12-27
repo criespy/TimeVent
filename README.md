@@ -53,6 +53,11 @@ Built in slices:
 - One running timer per employee, enforced by a database constraint.
   Starting a timer while one runs stops the old one atomically
   (switching projects).
+- Description, project, and task are all required to start a timer
+  (including switch and continue) and for manual entries (create and
+  edit). Continuing an old entry that lacks a description or task is
+  refused until the entry is edited to fill them in; such old entries
+  otherwise remain viewable and reportable.
 - Entries of one employee never overlap; the error names the
   conflicting entry. Adjacent entries (end = next start) are fine.
 - Only assigned, active projects can be tracked; a task with

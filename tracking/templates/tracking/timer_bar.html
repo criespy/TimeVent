@@ -47,9 +47,9 @@
             </select>
           </div>
           <div class="col-6 col-md-2">
-            <select name="task" id="timer-task" class="form-select"
+            <select name="task" id="timer-task" class="form-select" required
                     aria-label="{% trans 'Task' %}">
-              <option value="">{% trans "— no task —" %}</option>
+              <option value="">{% trans "— choose task —" %}</option>
               {% for task in timer_form.fields.task.queryset %}
               <option value="{{ task.pk }}" data-project="{{ task.project_id }}">
                 {{ task.name }}

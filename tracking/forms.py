@@ -27,13 +27,13 @@ class ProjectTaskFieldsMixin:
             Task.objects.visible_to(employee).active()
             .select_related("project")
         )
-        self.fields["task"].empty_label = _("— no task —")
+        self.fields["task"].empty_label = _("— choose task —")
         self.fields["tags"].queryset = Tag.objects.filter(active=True)
 
 
 class TimerStartForm(ProjectTaskFieldsMixin, forms.Form):
     description = forms.CharField(
-        label=_("Description"), max_length=500, required=False,
+        label=_("Description"), max_length=500,
         widget=forms.TextInput(attrs={
             "class": "form-control",
             "placeholder": _("What are you working on?"),
@@ -44,7 +44,7 @@ class TimerStartForm(ProjectTaskFieldsMixin, forms.Form):
         widget=forms.Select(attrs={"class": "form-select"}),
     )
     task = forms.ModelChoiceField(
-        label=_("Task"), queryset=Task.objects.none(), required=False,
+        label=_("Task"), queryset=Task.objects.none(),
         widget=forms.Select(attrs={"class": "form-select"}),
     )
     tags = forms.ModelMultipleChoiceField(
@@ -66,7 +66,7 @@ class ManualEntryForm(ProjectTaskFieldsMixin, forms.Form):
     e.g. 1.5 or 1:30) instead of end."""
 
     description = forms.CharField(
-        label=_("Description"), max_length=500, required=False,
+        label=_("Description"), max_length=500,
         widget=forms.TextInput(attrs={"class": "form-control"}),
     )
     project = forms.ModelChoiceField(
@@ -74,7 +74,7 @@ class ManualEntryForm(ProjectTaskFieldsMixin, forms.Form):
         widget=forms.Select(attrs={"class": "form-select"}),
     )
     task = forms.ModelChoiceField(
-        label=_("Task"), queryset=Task.objects.none(), required=False,
+        label=_("Task"), queryset=Task.objects.none(),
         widget=forms.Select(attrs={"class": "form-select"}),
     )
     tags = forms.ModelMultipleChoiceField(

@@ -24,8 +24,8 @@
   </div>
   <div class="col-6 col-md-3">
     <label class="form-label" for="entry-task">{% trans "Task" %}</label>
-    <select name="task" id="entry-task" class="form-select">
-      <option value="">{% trans "— no task —" %}</option>
+    <select name="task" id="entry-task" class="form-select" required>
+      <option value="">{% trans "— choose task —" %}</option>
       {% for task in form.fields.task.queryset %}
       <option value="{{ task.pk }}" data-project="{{ task.project_id }}"
               {% if form.task.value|stringformat:"s" == task.pk|stringformat:"s" %}selected{% endif %}>

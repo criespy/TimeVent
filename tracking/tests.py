@@ -87,9 +87,13 @@ class TimerServiceTests(TrackingBase):
                 )
 
     def test_switch_stops_previous_atomically(self):
-        first = services.start_timer(self.member_emp, self.project)
+        first = services.start_timer(
+            self.member_emp, self.project, task=self.open_task,
+            description="first",
+        )
         second = services.start_timer(
-            self.member_emp, self.project, description="next"
+            self.member_emp, self.project, task=self.open_task,
+            description="next",
         )
         first.refresh_from_db()
         self.assertIsNotNone(first.ended_at)
@@ -119,24 +123,38 @@ class TimerServiceTests(TrackingBase):
 
     def test_assigned_only_enforced(self):
         with self.assertRaises(ValidationError):
-            services.start_timer(self.member_emp, self.secret)
+            services.start_timer(
+                self.member_emp, self.secret, task=self.open_task,
+                description="x",
+            )
         with self.assertRaises(ValidationError):
             services.start_timer(
-                self.member_emp, self.project, task=self.others_task
+                self.member_emp, self.project, task=self.others_task,
+                description="x",
             )
         with self.assertRaises(ValidationError):
             services.create_manual_entry(
                 self.member_emp, self.secret,
                 at(self.monday, 9), at(self.monday, 10),
+                task=self.open_task, description="x",
             )
         archived = Project.objects.create(
             name="Old", status=Project.Status.ARCHIVED
         )
         archived.members.add(self.member_emp)
         with self.assertRaises(ValidationError):
-            services.start_timer(self.member_emp, archived)
+            services.start_timer(
+                self.member_emp, archived, task=self.open_task,
+                description="x",
+            )
         # Admin may track any active project.
-        entry = services.start_timer(self.admin_emp, self.secret)
+        secret_task = Task.objects.create(
+            project=self.secret, name="Secret task"
+        )
+        entry = services.start_timer(
+            self.admin_emp, self.secret, task=secret_task,
+            description="admin work",
+        )
         self.assertTrue(entry.is_running)
 
 
@@ -145,11 +163,13 @@ class OverlapTests(TrackingBase):
         services.create_manual_entry(
             self.member_emp, self.project,
             at(self.monday, 9), at(self.monday, 11),
+            task=self.open_task, description="a",
         )
         with self.assertRaises(ValidationError) as ctx:
             services.create_manual_entry(
                 self.member_emp, self.project,
                 at(self.monday, 10), at(self.monday, 12),
+                task=self.open_task, description="b",
             )
         self.assertIn("Alpha", str(ctx.exception))
         self.assertIn("09:00", str(ctx.exception))
@@ -157,15 +177,20 @@ class OverlapTests(TrackingBase):
         services.create_manual_entry(
             self.member_emp, self.project,
             at(self.monday, 11), at(self.monday, 12),
+            task=self.open_task, description="c",
         )
 
     def test_manual_overlapping_running_rejected(self):
-        services.start_timer(self.member_emp, self.project)
+        services.start_timer(
+            self.member_emp, self.project, task=self.open_task,
+            description="running",
+        )
         now = timezone.now()
         with self.assertRaises(ValidationError) as ctx:
             services.create_manual_entry(
                 self.member_emp, self.project,
                 now - timedelta(minutes=30), now + timedelta(minutes=1),
+                task=self.open_task, description="clash",
             )
         self.assertIn("running", str(ctx.exception))
 
@@ -178,21 +203,27 @@ class OverlapTests(TrackingBase):
             source=TimeEntry.Source.MANUAL,
         )
         with self.assertRaises(ValidationError):
-            services.start_timer(self.member_emp, self.project)
+            services.start_timer(
+                self.member_emp, self.project, task=self.open_task,
+                description="blocked",
+            )
 
     def test_edit_into_overlap_rejected(self):
         services.create_manual_entry(
             self.member_emp, self.project,
             at(self.monday, 9), at(self.monday, 10),
+            task=self.open_task, description="a",
         )
         second = services.create_manual_entry(
             self.member_emp, self.project,
             at(self.monday, 10), at(self.monday, 11),
+            task=self.open_task, description="b",
         )
         with self.assertRaises(ValidationError):
             services.update_entry(
                 self.member_emp, second, self.project,
                 at(self.monday, 9, 30), at(self.monday, 11),
+                task=self.open_task, description="b",
             )
 
     def test_future_and_too_long_manual_rejected(self):
@@ -201,12 +232,14 @@ class OverlapTests(TrackingBase):
             services.create_manual_entry(
                 self.member_emp, self.project,
                 now - timedelta(hours=1), now + timedelta(hours=1),
+                task=self.open_task, description="future",
             )
         with self.assertRaises(ValidationError):
             services.create_manual_entry(
                 self.member_emp, self.project,
                 at(self.monday, 0),
                 at(self.monday, 0) + timedelta(hours=25),
+                task=self.open_task, description="long",
             )
 
 
@@ -215,6 +248,7 @@ class OwnOnlyTests(TrackingBase):
         entry = services.create_manual_entry(
             self.member_emp, self.project,
             at(self.monday, 9), at(self.monday, 10),
+            task=self.open_task, description="mine",
         )
         with self.assertRaises(ValidationError):
             services.update_entry(
@@ -235,6 +269,7 @@ class TotalsTests(TrackingBase):
         services.create_manual_entry(
             self.member_emp, self.project,
             at(self.monday, 23), at(self.monday + timedelta(days=1), 1),
+            task=self.open_task, description="night",
         )
         totals = services.daily_totals(self.member_emp, self.monday)
         self.assertEqual(totals[0], 3600)
@@ -245,12 +280,13 @@ class TotalsTests(TrackingBase):
         services.create_manual_entry(
             self.member_emp, self.project,
             at(self.monday, 9), at(self.monday, 11),
-            task=self.open_task,
+            task=self.open_task, description="grid",
         )
         services.create_manual_entry(
             self.member_emp, self.project,
             at(self.monday + timedelta(days=2), 9),
             at(self.monday + timedelta(days=2), 10, 30),
+            task=self.open_task, description="grid 2",
         )
         self.client.force_login(self.member)
         response = self.client.get(
@@ -294,7 +330,7 @@ class ViewTests(TrackingBase):
         start = at(self.monday, 9)
         response = self.client.post(reverse("entry_create"), {
             "description": "manual", "project": self.project.pk,
-            "task": "", "started_at": start.strftime("%Y-%m-%dT%H:%M"),
+            "task": self.open_task.pk, "started_at": start.strftime("%Y-%m-%dT%H:%M"),
             "ended_at": "", "duration": "1:30",
             "week": self.monday.isoformat(),
         })
@@ -349,6 +385,7 @@ class ViewTests(TrackingBase):
         entry = services.create_manual_entry(
             self.member_emp, self.project,
             at(self.monday, 9), at(self.monday, 10),
+            task=self.open_task, description="rated",
         )
         self.assertEqual(entry.rate_snapshot, Decimal("100.00"))
         self.client.force_login(self.member)

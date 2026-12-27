@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from core.models import AuditLog, UserProfile, WorkspaceSettings
 from core.tests import PASSWORD, make_employee, make_user
-from projects.models import Project
+from projects.models import Project, Task
 
 from . import services
 from .models import TimeEntry, WeeklySubmission
@@ -42,6 +42,9 @@ class ApprovalBase(TestCase):
         self.project.members.add(
             self.member_emp, self.manager_emp, self.admin_emp
         )
+        self.task = Task.objects.create(
+            project=self.project, name="Alpha task"
+        )
         today = timezone.localdate()
         self.this_monday = services.week_start(today)
         self.last_monday = self.this_monday - timedelta(days=7)
@@ -53,7 +56,7 @@ class ApprovalBase(TestCase):
         return services.create_manual_entry(
             employee, self.project,
             at(monday, hour), at(monday, hour + hours),
-            description="work",
+            task=self.task, description="work",
         )
 
     def submit(self, employee=None, monday=None):
@@ -73,6 +76,7 @@ class SubmitLockTests(ApprovalBase):
             services.update_entry(
                 self.member_emp, entry, self.project,
                 at(self.monday, 9), at(self.monday, 12),
+                task=self.task, description="work",
             )
         with self.assertRaises(ValidationError):
             services.delete_entry(self.member_emp, entry)
@@ -81,30 +85,41 @@ class SubmitLockTests(ApprovalBase):
                 self.member_emp, self.project,
                 at(self.monday + timedelta(days=1), 9),
                 at(self.monday + timedelta(days=1), 10),
+                task=self.task, description="locked",
             )
         self.assertTrue(
             AuditLog.objects.filter(action="submission.submit").exists()
         )
 
     def test_timer_start_refused_in_submitted_current_week_stop_ok(self):
-        running = services.start_timer(self.member_emp, self.project)
+        running = services.start_timer(
+            self.member_emp, self.project, task=self.task,
+            description="work",
+        )
         row = services.submit_week(self.member_emp, self.this_monday)
         self.assertEqual(row.status, WeeklySubmission.Status.SUBMITTED)
         # Stopping a timer that started before the lock always works.
         stopped = services.stop_timer(self.member_emp)
         self.assertEqual(stopped.pk, running.pk)
         with self.assertRaises(ValidationError):
-            services.start_timer(self.member_emp, self.project)
+            services.start_timer(
+                self.member_emp, self.project, task=self.task,
+                description="again",
+            )
         with self.assertRaises(ValidationError):
             services.continue_entry(self.member_emp, stopped)
 
     def test_switch_into_locked_week_refused_keeps_running(self):
         # Timer started before lock via backdated row, then submit.
-        running = services.start_timer(self.member_emp, self.project)
+        running = services.start_timer(
+            self.member_emp, self.project, task=self.task,
+            description="work",
+        )
         services.submit_week(self.member_emp, self.this_monday)
         with self.assertRaises(ValidationError):
             services.start_timer(
-                self.member_emp, self.project, description="switch"
+                self.member_emp, self.project, task=self.task,
+                description="switch",
             )
         running.refresh_from_db()
         self.assertTrue(running.is_running)
@@ -117,6 +132,7 @@ class SubmitLockTests(ApprovalBase):
         services.update_entry(
             self.member_emp, entry, self.project,
             at(self.monday, 9), at(self.monday, 12),
+            task=self.task, description="work",
         )
         self.assertTrue(
             AuditLog.objects.filter(action="submission.withdraw").exists()
@@ -169,6 +185,7 @@ class DecideTests(ApprovalBase):
             services.update_entry(
                 self.manager_emp, entry, self.project,
                 at(self.monday, 9), at(self.monday, 12),
+                task=self.task, description="work",
                 actor_user=self.manager,
             )
 
@@ -255,6 +272,7 @@ class AdminUnlockTests(ApprovalBase):
         services.update_entry(
             self.admin_emp, entry, self.project,
             at(self.monday, 9), at(self.monday, 13),
+            task=self.task, description="work",
             actor_user=self.admin,
         )
         self.assertTrue(
@@ -295,6 +313,7 @@ class ToggleTests(ApprovalBase):
         services.update_entry(
             self.member_emp, entry, self.project,
             at(self.monday, 9), at(self.monday, 12),
+            task=self.task, description="work",
         )
         self.client.force_login(self.member)
         response = self.client.get(
@@ -368,10 +387,12 @@ class ToggleTests(ApprovalBase):
             services.update_entry(
                 self.member_emp, old, self.project,
                 at(self.monday, 9), at(self.monday, 12),
+                task=self.task, description="work",
             )
         services.update_entry(
             self.admin_emp, old, self.project,
             at(self.monday, 9), at(self.monday, 12),
+            task=self.task, description="work",
             actor_user=self.admin,
         )
         with self.assertRaises(ValidationError):

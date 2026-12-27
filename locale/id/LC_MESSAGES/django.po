@@ -644,8 +644,8 @@ msgstr "berjalan"
 msgid "— choose project —"
 msgstr "— pilih proyek —"
 
-msgid "— no task —"
-msgstr "— tanpa tugas —"
+msgid "— choose task —"
+msgstr "— pilih tugas —"
 
 msgid "%(count)s pending submission(s) closed."
 msgstr "%(count)s pengajuan menunggu telah ditutup."
@@ -1228,3 +1228,18 @@ msgstr[1] "%(counter)s entri"
 
 msgid "Yesterday"
 msgstr "Kemarin"
+
+msgid "Choose a task."
+msgstr "Pilih tugas."
+
+msgid "Description is required."
+msgstr "Deskripsi wajib diisi."
+
+msgid "Cannot continue: this entry has no description and no task. Edit the entry first, then continue it."
+msgstr "Tidak dapat melanjutkan: catatan ini tidak memiliki deskripsi dan tugas. Ubah catatan terlebih dahulu, lalu lanjutkan."
+
+msgid "Cannot continue: this entry has no description. Edit the entry first, then continue it."
+msgstr "Tidak dapat melanjutkan: catatan ini tidak memiliki deskripsi. Ubah catatan terlebih dahulu, lalu lanjutkan."
+
+msgid "Cannot continue: this entry has no task. Edit the entry first, then continue it."
+msgstr "Tidak dapat melanjutkan: catatan ini tidak memiliki tugas. Ubah catatan terlebih dahulu, lalu lanjutkan."
