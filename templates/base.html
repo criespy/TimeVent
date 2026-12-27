@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ workspace.app_name }}{% endblock %}</title>
+  {% if workspace.logo %}<link rel="icon" href="{{ workspace.logo.url }}"{% if workspace.favicon_type %} type="{{ workspace.favicon_type }}"{% endif %}>
+  {% else %}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23{{ workspace.accent_colour|slice:"1:" }}'/%3E%3C/svg%3E">
+  {% endif %}
   <link href="{% static 'tabler/tabler.min.css' %}" rel="stylesheet">
   <style>
     :root { --tblr-primary: {{ workspace.primary_colour }};
@@ -32,6 +35,9 @@
     .brand-title { min-width: 0; overflow-wrap: anywhere;
                    line-height: 1.2; font-weight: 600; }
     .sidebar-user .dropdown-menu { width: 100%; }
+    /* Console expandable submenu: indent children under Console. */
+    .navbar-vertical .nav-submenu { padding-inline-start: 1rem; }
+    .navbar-vertical .nav-submenu .nav-link { padding-inline-start: 0.5rem; }
     /* Tabler Icons sprite (templates/_icons.html): outline icons
        inherit the menu text colour. */
     .icon { width: 1.25rem; height: 1.25rem; fill: none;
@@ -61,44 +67,52 @@
       </div>
       <div class="collapse navbar-collapse" id="sidebar-menu">
         <ul class="navbar-nav pt-lg-3">
-          <li class="nav-item">
+          <li class="nav-item{% if active_nav == 'dashboard' %} active{% endif %}">
             <a class="nav-link" href="{% url 'dashboard' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-layout-dashboard"/></svg></span><span class="nav-link-title">{% trans "Dashboard" %}</span></a>
           </li>
-          <li class="nav-item">
+          <li class="nav-item{% if active_nav == 'entries' %} active{% endif %}">
             <a class="nav-link" href="{% url 'entries' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-clock"/></svg></span><span class="nav-link-title">{% trans "My entries" %}</span></a>
           </li>
-          <li class="nav-item">
+          <li class="nav-item{% if active_nav == 'timesheet' %} active{% endif %}">
             <a class="nav-link" href="{% url 'timesheet' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-calendar-week"/></svg></span><span class="nav-link-title">{% trans "Timesheet" %}</span></a>
           </li>
-          <li class="nav-item">
+          <li class="nav-item{% if active_nav == 'projects' %} active{% endif %}">
             <a class="nav-link" href="{% url 'project_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-folder"/></svg></span><span class="nav-link-title">{% trans "Projects" %}</span></a>
           </li>
           {% if show_team %}
-          <li class="nav-item">
+          <li class="nav-item{% if active_nav == 'team' %} active{% endif %}">
             <a class="nav-link" href="{% url 'team' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-users"/></svg></span><span class="nav-link-title">{% trans "Team" %}</span></a>
           </li>
           {% endif %}
-          <li class="nav-item">
+          <li class="nav-item{% if active_nav == 'reports' %} active{% endif %}">
             <a class="nav-link" href="{% url 'reports' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-chart-bar"/></svg></span><span class="nav-link-title">{% trans "Reports" %}</span></a>
           </li>
           {% if show_approvals %}
-          <li class="nav-item">
+          <li class="nav-item{% if active_nav == 'approvals' %} active{% endif %}">
             <a class="nav-link" href="{% url 'approvals' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-checks"/></svg></span><span class="nav-link-title">{% trans "Approvals" %}</span>
               {% if approvals_pending %}<span class="badge bg-red ms-1">{{ approvals_pending }}</span>{% endif %}
             </a>
           </li>
           {% endif %}
           {% if user_is_admin %}
-          <li class="nav-item"><span class="nav-link disabled"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-terminal-2"/></svg></span><span class="nav-link-title">{% trans "Console" %}</span></span></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_home' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg></span><span class="nav-link-title">{% trans "Overview" %}</span></a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_employee_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-id-badge"/></svg></span><span class="nav-link-title">{% trans "Employees" %}</span></a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_user_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-user-cog"/></svg></span><span class="nav-link-title">{% trans "Users" %}</span></a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_client_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-building"/></svg></span><span class="nav-link-title">{% trans "Clients" %}</span></a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_project_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-folder-cog"/></svg></span><span class="nav-link-title">{% trans "Project Setup" %}</span></a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_task_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-list-check"/></svg></span><span class="nav-link-title">{% trans "Task Setup" %}</span></a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_tag_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-tags"/></svg></span><span class="nav-link-title">{% trans "Tags" %}</span></a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_settings' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></span><span class="nav-link-title">{% trans "Workspace settings" %}</span></a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'console_audit' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-history"/></svg></span><span class="nav-link-title">{% trans "Audit log" %}</span></a></li>
+          <li class="nav-item{% if console_open %} active{% endif %}">
+            <a class="nav-link dropdown-toggle{% if not console_open %} collapsed{% endif %}" href="#console-submenu"
+               data-bs-toggle="collapse" role="button"
+               aria-expanded="{% if console_open %}true{% else %}false{% endif %}" aria-controls="console-submenu"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-terminal-2"/></svg></span><span class="nav-link-title">{% trans "Console" %}</span></a>
+            <div class="collapse{% if console_open %} show{% endif %}" id="console-submenu">
+              <ul class="navbar-nav nav-submenu">
+                <li class="nav-item{% if active_nav == 'console_home' %} active{% endif %}"><a class="nav-link" href="{% url 'console_home' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg></span><span class="nav-link-title">{% trans "Overview" %}</span></a></li>
+                <li class="nav-item{% if active_nav == 'console_employees' %} active{% endif %}"><a class="nav-link" href="{% url 'console_employee_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-id-badge"/></svg></span><span class="nav-link-title">{% trans "Employees" %}</span></a></li>
+                <li class="nav-item{% if active_nav == 'console_users' %} active{% endif %}"><a class="nav-link" href="{% url 'console_user_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-user-cog"/></svg></span><span class="nav-link-title">{% trans "Users" %}</span></a></li>
+                <li class="nav-item{% if active_nav == 'console_clients' %} active{% endif %}"><a class="nav-link" href="{% url 'console_client_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-building"/></svg></span><span class="nav-link-title">{% trans "Clients" %}</span></a></li>
+                <li class="nav-item{% if active_nav == 'console_projects' %} active{% endif %}"><a class="nav-link" href="{% url 'console_project_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-folder-cog"/></svg></span><span class="nav-link-title">{% trans "Project Setup" %}</span></a></li>
+                <li class="nav-item{% if active_nav == 'console_tasks' %} active{% endif %}"><a class="nav-link" href="{% url 'console_task_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-list-check"/></svg></span><span class="nav-link-title">{% trans "Task Setup" %}</span></a></li>
+                <li class="nav-item{% if active_nav == 'console_tags' %} active{% endif %}"><a class="nav-link" href="{% url 'console_tag_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-tags"/></svg></span><span class="nav-link-title">{% trans "Tags" %}</span></a></li>
+                <li class="nav-item{% if active_nav == 'console_settings' %} active{% endif %}"><a class="nav-link" href="{% url 'console_settings' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></span><span class="nav-link-title">{% trans "Workspace settings" %}</span></a></li>
+                <li class="nav-item{% if active_nav == 'console_audit' %} active{% endif %}"><a class="nav-link" href="{% url 'console_audit' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-history"/></svg></span><span class="nav-link-title">{% trans "Audit log" %}</span></a></li>
+              </ul>
+            </div>
+          </li>
           {% endif %}
         </ul>
       </div>

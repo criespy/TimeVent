@@ -123,6 +123,49 @@ class SidebarLayoutTests(TestCase):
                      "settings", "history"):
             self.assertContains(response, f'href="#icon-{icon}"')
 
+    def test_console_expandable_submenu(self):
+        admin_emp = make_employee("Admin", "a@example.com")
+        admin, _ = make_user(admin_emp, "admin1", UserProfile.Role.ADMIN)
+        self.client.force_login(admin)
+        # Dashboard: submenu present but collapsed.
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, 'href="#console-submenu"')
+        self.assertContains(response, 'data-bs-toggle="collapse"')
+        self.assertContains(response, 'aria-expanded="false"')
+        self.assertContains(response, 'class="collapse" id="console-submenu"')
+        self.assertContains(response, "nav-submenu")
+        # Console page: auto-expanded, child active.
+        response = self.client.get(reverse("console_settings"))
+        self.assertContains(response, 'aria-expanded="true"')
+        self.assertContains(
+            response, 'class="collapse show" id="console-submenu"')
+        self.assertContains(response, 'nav-item active"><a class="nav-link" '
+                                      f'href="{reverse("console_settings")}"')
+        # Member: no console submenu at all.
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("dashboard"))
+        self.assertNotContains(response, "console-submenu")
+
+    def test_favicon_from_logo_and_fallback(self):
+        workspace = WorkspaceSettings.get_solo()
+        workspace.logo = "logo/example.png"
+        workspace.save()
+        self.assertEqual(workspace.favicon_type, "image/png")
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(
+            response,
+            f'<link rel="icon" href="{workspace.logo.url}" '
+            'type="image/png">')
+        # Login page (anonymous) gets it too.
+        self.client.logout()
+        response = self.client.get(reverse("login"))
+        self.assertContains(response, f'href="{workspace.logo.url}"')
+        # No logo: accent-dot data-URI fallback, no broken link.
+        workspace.logo = None
+        workspace.save()
+        response = self.client.get(reverse("login"))
+        self.assertContains(response, 'rel="icon" href="data:image/svg+xml,')
+
     def test_login_page_has_no_sidebar(self):
         self.client.logout()
         response = self.client.get(reverse("login"))
@@ -284,6 +327,26 @@ class SettingsTests(TestCase):
         entry = AuditLog.objects.get(action="settings.update")
         self.assertIn("approval True->False", entry.summary)
         self.assertIn("rates False->True", entry.summary)
+
+
+    def test_logo_preview_on_settings_page(self):
+        workspace = WorkspaceSettings.get_solo()
+        workspace.logo = "logo/example.png"
+        workspace.save()
+        response = self.client.get(reverse("console_settings"))
+        self.assertContains(response, 'id="logo-preview-box"')
+        self.assertContains(response, 'id="logo-preview"')
+        self.assertContains(response, 'id="logo-preview-favicon"')
+        self.assertContains(response, workspace.logo.url)
+        # Live-preview JS hook + clear checkbox reflected.
+        self.assertContains(response, "URL.createObjectURL")
+        self.assertContains(response, 'id="logo-clear_id"')
+        # No logo yet: preview box hidden, JS still wired.
+        workspace.logo = None
+        workspace.save()
+        response = self.client.get(reverse("console_settings"))
+        self.assertContains(response, 'id="logo-preview-box"')
+        self.assertContains(response, "hidden")
 
 
 class LanguageTests(TestCase):

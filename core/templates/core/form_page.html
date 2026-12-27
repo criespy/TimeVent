@@ -14,6 +14,21 @@
     {% for field in form %}
       <div class="mb-3">
         <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.name == "logo" %}
+        <div class="d-flex align-items-end gap-3 mb-2" id="logo-preview-box"
+             {% if not workspace.logo %}hidden{% endif %}>
+          <img id="logo-preview" class="border rounded p-1"
+               style="width:64px;height:64px;object-fit:contain"
+               src="{% if workspace.logo %}{{ workspace.logo.url }}{% endif %}"
+               data-original="{% if workspace.logo %}{{ workspace.logo.url }}{% endif %}"
+               alt="{% trans 'Logo preview' %}" width="64" height="64">
+          <img id="logo-preview-favicon" class="border rounded p-1"
+               style="width:32px;height:32px;object-fit:contain"
+               src="{% if workspace.logo %}{{ workspace.logo.url }}{% endif %}"
+               alt="" width="32" height="32">
+          <span class="form-hint">{% trans "Logo preview — also used as the favicon." %}</span>
+        </div>
+        {% endif %}
         {{ field }}
         {% if field.help_text %}<div class="form-hint">{{ field.help_text }}</div>{% endif %}
         {% for error in field.errors %}
@@ -25,4 +40,34 @@
     <a class="btn btn-link" href="javascript:history.back()">{% trans "Cancel" %}</a>
   </form>
 </div></div>
+<script>
+(function () {
+  var input = document.getElementById("id_logo");
+  if (!input) return;
+  var box = document.getElementById("logo-preview-box");
+  var big = document.getElementById("logo-preview");
+  var small = document.getElementById("logo-preview-favicon");
+  var clear = document.getElementById("logo-clear_id");
+  function show(src) {
+    if (src) { big.src = src; small.src = src; box.hidden = false; }
+    else { box.hidden = true; }
+  }
+  input.addEventListener("change", function () {
+    if (input.files && input.files[0]) {
+      if (clear) clear.checked = false;
+      show(URL.createObjectURL(input.files[0]));
+    } else {
+      show(big.dataset.original || "");
+    }
+  });
+  if (clear) {
+    clear.addEventListener("change", function () {
+      if (clear.checked) { show(""); }
+      else if (!(input.files && input.files[0])) {
+        show(big.dataset.original || "");
+      }
+    });
+  }
+})();
+</script>
 {% endblock %}

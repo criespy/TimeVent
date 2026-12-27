@@ -135,6 +135,9 @@ class WorkspaceSettingsForm(ColourMixin, forms.ModelForm):
                 attrs={"class": "form-control", "type": "color"}
             ),
             "default_language": forms.Select(attrs={"class": "form-select"}),
+            "logo": forms.ClearableFileInput(
+                attrs={"class": "form-control", "accept": "image/*"}
+            ),
         }
 
     def clean_primary_colour(self):

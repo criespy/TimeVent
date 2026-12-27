@@ -147,6 +147,22 @@ class WorkspaceSettings(models.Model):
     def __str__(self):
         return self.app_name
 
+    @property
+    def favicon_type(self):
+        """MIME type for the logo-as-favicon link, '' if unknown."""
+        if not self.logo:
+            return ""
+        ext = self.logo.name.rsplit(".", 1)[-1].lower()
+        return {
+            "png": "image/png",
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+            "gif": "image/gif",
+            "webp": "image/webp",
+            "svg": "image/svg+xml",
+            "ico": "image/x-icon",
+        }.get(ext, "")
+
     def save(self, *args, **kwargs):
         self.pk = 1
         super().save(*args, **kwargs)
