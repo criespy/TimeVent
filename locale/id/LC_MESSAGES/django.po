@@ -1217,3 +1217,11 @@ msgstr "Kolom ini wajib diisi."
 
 msgid "Type"
 msgstr "Jenis"
+
+msgid "%(counter)s entry"
+msgid_plural "%(counter)s entries"
+msgstr[0] "%(counter)s entri"
+msgstr[1] "%(counter)s entri"
+
+msgid "Yesterday"
+msgstr "Kemarin"

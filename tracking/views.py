@@ -125,24 +125,55 @@ def _entries_context(request, monday, form=None):
         services.own_entries_overlapping(employee, range_start, range_end)
     )
     totals = services.daily_totals(employee, monday)
+    for entry in entries:
+        entry.locked = entry.is_locked()
+    today = timezone.localdate()
     grouped = []
     for offset in range(7):
         day = monday + timedelta(days=offset)
         # An entry is listed on its local start day (entries that
         # started before this week but overlap it land on Monday);
-        # daily totals still split by overlap.
+        # daily totals still split by overlap. Newest entry first.
         day_entries = [
-            e for e in entries
+            e for e in reversed(entries)
             if max(timezone.localtime(e.started_at).date(), monday) == day
         ]
         grouped.append({
             "day": day,
             "entries": day_entries,
+            "entry_count": len(day_entries),
             "total_seconds": totals[offset],
-            "is_today": day == timezone.localdate(),
+            "is_today": day == today,
+            "is_yesterday": day == today - timedelta(days=1),
+            "has_locked": any(e.locked for e in day_entries),
+            "has_running": any(e.is_running for e in day_entries),
+            "is_open": False,
         })
-    for entry in entries:
-        entry.locked = entry.is_locked()
+    # Newest day first; one card expanded: ?open=YYYY-MM-DD wins,
+    # else today when it has entries, else the most recent day with
+    # entries, else today (or the newest day of a past/future week).
+    grouped.reverse()
+    open_day = None
+    raw_open = request.GET.get("open") or request.POST.get("open")
+    if raw_open:
+        try:
+            candidate = date.fromisoformat(raw_open)
+        except ValueError:
+            candidate = None
+        if candidate is not None and monday <= candidate <= monday + timedelta(days=6):
+            open_day = candidate
+    if open_day is None:
+        with_entries = [g["day"] for g in grouped if g["entries"]]
+        if today in with_entries:
+            open_day = today
+        elif with_entries:
+            open_day = with_entries[0]
+        elif monday <= today <= monday + timedelta(days=6):
+            open_day = today
+        else:
+            open_day = grouped[0]["day"]
+    for group in grouped:
+        group["is_open"] = group["day"] == open_day
     running = services.running_entry(employee)
     workspace = WorkspaceSettings.get_solo()
     context = _week_context(monday)
@@ -184,7 +215,7 @@ def entry_create(request):
             )
         else:
             try:
-                services.create_manual_entry(
+                created = services.create_manual_entry(
                     request.employee,
                     data["project"],
                     data["started_at"],
@@ -196,7 +227,10 @@ def entry_create(request):
                     actor_user=request.user,
                 )
                 messages.success(request, _("Entry added."))
-                return redirect(f"{reverse('entries')}?week={monday}")
+                entry_day = timezone.localtime(created.started_at).date()
+                return redirect(
+                    f"{reverse('entries')}?week={monday}&open={entry_day}"
+                )
             except ValidationError as exc:
                 form.add_error(None, exc)
     return render(
@@ -242,10 +276,11 @@ def entry_edit(request, pk):
                     actor_user=request.user,
                 )
                 messages.success(request, _("Entry updated."))
-                monday = services.week_start(
-                    timezone.localtime(entry.started_at).date()
+                entry_day = timezone.localtime(entry.started_at).date()
+                monday = services.week_start(entry_day)
+                return redirect(
+                    f"{reverse('entries')}?week={monday}&open={entry_day}"
                 )
-                return redirect(f"{reverse('entries')}?week={monday}")
             except ValidationError as exc:
                 form.add_error(None, exc)
     return render(
@@ -261,16 +296,15 @@ def entry_delete(request, pk):
     if not is_admin(request.user):
         qs = qs.filter(employee=request.employee)
     entry = get_object_or_404(qs, pk=pk)
-    monday = services.week_start(
-        timezone.localtime(entry.started_at).date()
-    )
+    entry_day = timezone.localtime(entry.started_at).date()
+    monday = services.week_start(entry_day)
     try:
         services.delete_entry(request.employee, entry,
                               actor_user=request.user)
         messages.success(request, _("Entry deleted."))
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
-    return redirect(f"{reverse('entries')}?week={monday}")
+    return redirect(f"{reverse('entries')}?week={monday}&open={entry_day}")
 
 
 # --------------------------------------------------------------- timesheet
