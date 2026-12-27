@@ -11,6 +11,14 @@
     .btn-primary { background-color: {{ workspace.primary_colour }};
                    border-color: {{ workspace.primary_colour }}; }
     .brand-accent { color: {{ workspace.accent_colour }}; }
+    /* Tabler .bg-* sets background only; badge text stays secondary
+       grey unless paired with the matching foreground variable. */
+    .badge.bg-green { color: var(--tblr-green-fg); }
+    .badge.bg-blue { color: var(--tblr-blue-fg); }
+    .badge.bg-red { color: var(--tblr-red-fg); }
+    .badge.bg-yellow { color: var(--tblr-yellow-fg); }
+    .badge.bg-secondary { color: var(--tblr-secondary-fg); }
+    .badge.bg-dark { color: var(--tblr-dark-fg); }
   </style>
 </head>
 <body>
