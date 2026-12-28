@@ -43,6 +43,28 @@
     .timer-sticky .card {
       box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18);
     }
+    /* Timer start: every field in one line with the Start
+       button on desktop; description absorbs the slack, selects
+       shrink instead of wrapping. Small screens wrap. */
+    #timer-start-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    #timer-start-form .timer-field-desc {
+      flex: 1 1 14rem;
+      min-width: 0;
+    }
+    #timer-start-form .timer-field-project { flex: 0 1 13rem; min-width: 0; }
+    #timer-start-form .timer-field-task { flex: 0 1 11rem; min-width: 0; }
+    #timer-start-form .timer-field-tags { flex: 0 1 8rem; min-width: 0; }
+    #timer-start-form .form-control,
+    #timer-start-form .form-select { width: 100%; }
+    @media (min-width: 992px) {
+      #timer-start-form { flex-wrap: nowrap; }
+      #timer-start-form .timer-field-desc { min-width: 10rem; }
+    }
     /* Tabler .bg-* sets background only; badge text stays secondary
        grey unless paired with the matching foreground variable. */
     .badge.bg-green { color: var(--tblr-green-fg); }

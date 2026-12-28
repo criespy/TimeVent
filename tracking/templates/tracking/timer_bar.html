@@ -28,13 +28,13 @@
     <div class="card">
       <div class="card-body py-2">
         <form method="post" action="{% url 'timer_start' %}"
-              class="row g-2 align-items-center" id="timer-start-form">
+              id="timer-start-form">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.path }}">
-          <div class="col-12 col-md-4">
+          <div class="timer-field-desc">
             {{ timer_form.description }}
           </div>
-          <div class="col-6 col-md-3">
+          <div class="timer-field-project">
             <select name="project" id="timer-project" class="form-select" required
                     aria-label="{% trans 'Project' %}">
               <option value="">{% trans "— choose project —" %}</option>
@@ -46,7 +46,7 @@
               {% endfor %}
             </select>
           </div>
-          <div class="col-6 col-md-2">
+          <div class="timer-field-task">
             <select name="task" id="timer-task" class="form-select" required
                     aria-label="{% trans 'Task' %}">
               <option value="">{% trans "— choose task —" %}</option>
@@ -57,7 +57,7 @@
               {% endfor %}
             </select>
           </div>
-          <div class="col-6 col-md-2">
+          <div class="timer-field-tags">
             <select name="tags" class="form-select" multiple size="1"
                     aria-label="{% trans 'Tags' %}">
               {% for tag in timer_form.fields.tags.queryset %}
@@ -65,13 +65,13 @@
               {% endfor %}
             </select>
           </div>
-          <div class="col-auto">
+          <div class="text-nowrap">
             <label class="form-check mb-0">
               {{ timer_form.billable }}
               <span class="form-check-label">{% trans "Billable" %}</span>
             </label>
           </div>
-          <div class="col-auto ms-auto">
+          <div class="ms-auto">
             <button class="btn btn-success" type="submit">{% trans "Start" %}</button>
           </div>
         </form>
