@@ -2,6 +2,11 @@
 {% load i18n tracking_tags %}
 {% block title %}{% trans "Projects" %} · {{ workspace.app_name }}{% endblock %}
 {% block content %}
+<style>
+  /* Project accordion header at card-title size (Tabler
+     .card-title: 1rem), not the h2 heading size it inherits. */
+  #projects-accordion .accordion-button { font-size: 1rem; }
+</style>
 <div class="page-header d-flex flex-wrap align-items-center gap-3">
   <h2 class="page-title">{% trans "Projects" %}</h2>
   <span class="text-muted">{% trans "Showing" %}
