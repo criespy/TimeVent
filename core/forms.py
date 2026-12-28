@@ -126,6 +126,15 @@ class WorkspaceSettingsForm(ColourMixin, forms.ModelForm):
             "app_name", "primary_colour", "accent_colour", "logo",
             "approval_enabled", "rates_enabled", "default_language",
         ]
+        help_texts = {
+            "primary_colour": _(
+                "Buttons and primary highlights."
+            ),
+            "accent_colour": _(
+                "Active menu item, hours progress bars, and the "
+                "running-timer card edge."
+            ),
+        }
         widgets = {
             "app_name": forms.TextInput(attrs={"class": "form-control"}),
             "primary_colour": forms.TextInput(

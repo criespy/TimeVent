@@ -3,7 +3,7 @@
 <div class="container-xl mt-3">
   {% if timer_employee %}
     {% if running_entry %}
-    <div class="card {% if running_entry.is_long_running %}border-warning{% endif %}">
+    <div class="card timer-running-card {% if running_entry.is_long_running %}border-warning{% endif %}">
       <div class="card-body py-2 d-flex flex-wrap align-items-center gap-3">
         <span class="badge bg-green">{% trans "Running" %}</span>
         <span class="fw-bold">{{ running_entry.description|default:_("No description") }}</span>

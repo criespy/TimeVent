@@ -14,6 +14,23 @@
     .btn-primary { background-color: {{ workspace.primary_colour }};
                    border-color: {{ workspace.primary_colour }}; }
     .brand-accent { color: {{ workspace.accent_colour }}; }
+    /* Accent colour (Workspace settings): active sidebar item,
+       hours progress bars, running-timer card edge. Used as
+       bars/borders/icon colour, never body text, so a light
+       accent stays readable in both themes. The green
+       tasks-completed bar keeps its semantic colour. */
+    .navbar-vertical .nav-item.active > .nav-link {
+      box-shadow: inset 3px 0 0 {{ workspace.accent_colour }};
+    }
+    .navbar-vertical .nav-item.active > .nav-link .nav-link-icon {
+      color: {{ workspace.accent_colour }};
+    }
+    .progress-bar:not(.bg-green) {
+      background-color: {{ workspace.accent_colour }};
+    }
+    .timer-running-card {
+      border-inline-start: 4px solid {{ workspace.accent_colour }};
+    }
     /* Tabler .bg-* sets background only; badge text stays secondary
        grey unless paired with the matching foreground variable. */
     .badge.bg-green { color: var(--tblr-green-fg); }

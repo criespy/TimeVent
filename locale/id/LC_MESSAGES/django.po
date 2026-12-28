@@ -26,6 +26,9 @@ msgstr "Aksi"
 msgid "Active"
 msgstr "Aktif"
 
+msgid "Active menu item, hours progress bars, and the running-timer card edge."
+msgstr "Item menu aktif, bilah kemajuan jam, dan tepi kartu timer berjalan."
+
 msgid "Active clients"
 msgstr "Klien aktif"
 
@@ -82,6 +85,9 @@ msgstr "Dapat ditagih"
 
 msgid "Billable by default"
 msgstr "Dapat ditagih secara bawaan"
+
+msgid "Buttons and primary highlights."
+msgstr "Tombol dan sorotan utama."
 
 msgid "Cancel"
 msgstr "Batal"

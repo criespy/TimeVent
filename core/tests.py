@@ -335,6 +335,24 @@ class SettingsTests(TestCase):
         self.assertIn("rates False->True", entry.summary)
 
 
+    def test_accent_colour_wired_into_ui(self):
+        workspace = WorkspaceSettings.get_solo()
+        workspace.accent_colour = "#12ab34"
+        workspace.save()
+        response = self.client.get(reverse("console_settings"))
+        # Active-nav bar/icon, hours progress bars, timer card.
+        self.assertContains(
+            response, "inset 3px 0 0 #12ab34"
+        )
+        self.assertContains(
+            response, ".progress-bar:not(.bg-green)"
+        )
+        self.assertContains(response, "timer-running-card")
+        self.assertContains(
+            response,
+            "Active menu item, hours progress bars",
+        )
+
     def test_logo_preview_on_settings_page(self):
         workspace = WorkspaceSettings.get_solo()
         workspace.logo = "logo/example.png"
