@@ -1,6 +1,6 @@
 {% load i18n %}
 {% if user.is_authenticated %}
-<div class="container-xl mt-3">
+<div class="container-xl mt-3 timer-sticky d-print-none">
   {% if timer_employee %}
     {% if running_entry %}
     <div class="card timer-running-card {% if running_entry.is_long_running %}border-warning{% endif %}">

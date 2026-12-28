@@ -169,6 +169,9 @@ class TimerServiceTests(TrackingBase):
         self.assertContains(response, "resume me")
         self.assertContains(response, "Alpha / Open task")
         self.assertContains(response, "Continue")
+        # Floating timer: sticky wrapper + CSS ship on the page.
+        self.assertContains(response, "timer-sticky")
+        self.assertContains(response, "position: sticky")
         # While a timer runs, the quick-resume row is hidden.
         services.start_timer(
             self.member_emp, self.project, task=self.open_task,
