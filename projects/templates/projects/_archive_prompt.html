@@ -1,0 +1,24 @@
+{% load i18n %}{% comment %}All-tasks-complete archive prompt / unarchive button.
+Needs: project, all_complete, can_archive.{% endcomment %}
+{% if project.is_archived and can_archive %}
+<form method="post" class="d-inline"
+      action="{% url 'project_archive_toggle' project.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button class="btn btn-sm btn-outline-secondary" type="submit">
+    {% trans "Unarchive project" %}
+  </button>
+</form>
+{% elif all_complete and can_archive and not project.is_archived %}
+<span class="d-inline-flex flex-wrap align-items-center gap-2">
+  <span class="badge bg-green-lt">{% trans "All tasks complete" %}</span>
+  <form method="post" class="d-inline"
+        action="{% url 'project_archive_toggle' project.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn btn-sm btn-outline-secondary" type="submit">
+      {% trans "Archive project" %}
+    </button>
+  </form>
+</span>
+{% endif %}

@@ -178,6 +178,27 @@ def _inline_task_form(employee, admin, project, data=None):
     return form
 
 
+COMPLETED_HIDE_DAYS = 30
+
+
+def _hide_old_completed(tasks, show_completed):
+    """Split tasks into (visible, hidden_count): completed more
+    than COMPLETED_HIDE_DAYS ago hide from working lists unless
+    show_completed. Counts/percentages use the full set."""
+    if show_completed:
+        return list(tasks), 0
+    from datetime import timedelta
+
+    cutoff = timezone.now() - timedelta(days=COMPLETED_HIDE_DAYS)
+    visible, hidden = [], 0
+    for task in tasks:
+        if task.completed_at and task.completed_at < cutoff:
+            hidden += 1
+        else:
+            visible.append(task)
+    return visible, hidden
+
+
 def _project_browse_list_response(request, open_pk=None,
                                   bound_forms=None):
     """Accordion list: one item per visible active project, tasks
@@ -188,11 +209,18 @@ def _project_browse_list_response(request, open_pk=None,
 
     _profile, employee, admin, managerish = \
         project_summary.actor_flags(request.user)
-    # Active projects only; archived ones stay reachable by direct
-    # link (detail marks them) and in the console.
-    projects = list(
-        project_summary.visible_projects(request.user).active()
-    )
+    show_archived = request.GET.get("archived") == "1"
+    show_completed = request.GET.get("completed") == "1"
+    # Active projects by default; ?archived=1 lists archived ones
+    # (with unarchive) instead of needing the console.
+    projects_qs = project_summary.visible_projects(request.user)
+    if show_archived:
+        projects_qs = projects_qs.filter(
+            status=Project.Status.ARCHIVED
+        )
+    else:
+        projects_qs = projects_qs.active()
+    projects = list(projects_qs)
     summaries = project_summary.summarize_projects(projects)
 
     # Task scoping matches the detail page: manager/admin every
@@ -226,7 +254,11 @@ def _project_browse_list_response(request, open_pk=None,
     for row in summaries:
         project = row["project"]
         row_tasks = tasks_by_project.get(project.pk, [])
-        row["tasks"] = row_tasks
+        visible_tasks, hidden = _hide_old_completed(
+            row_tasks, show_completed
+        )
+        row["tasks"] = visible_tasks
+        row["hidden_completed"] = hidden
         # Header counts follow the displayed (scoped) task set,
         # like the detail page; logged hours stay whole-project.
         counts, overdue, overrun = project_summary.summarize_tasks(
@@ -250,14 +282,24 @@ def _project_browse_list_response(request, open_pk=None,
             f"#project-{project.pk}"
         )
         row["inline_form"] = (
-            bound_forms.get(project.pk)
-            or (_inline_task_form(employee, admin, project)
-                if managerish else None)
+            None if show_archived else (
+                bound_forms.get(project.pk)
+                or (_inline_task_form(employee, admin, project)
+                    if managerish else None)
+            )
         )
+        row["all_complete"] = (
+            not project.is_operational
+            and row["task_count"] > 0
+            and row["tasks_complete"] == row["task_count"]
+        )
+        row["can_archive"] = managerish
     return render(request, "projects/project_browse_list.html", {
         "summaries": summaries,
         "can_add_task": managerish,
         "open_pk": open_pk,
+        "show_archived": show_archived,
+        "show_completed": show_completed,
     })
 
 
@@ -381,6 +423,37 @@ def kanban(request):
 
 @login_required
 @require_POST
+def project_archive_toggle(request, pk):
+    """Archive/unarchive a project from working surfaces.
+    Manager/admin, scoped to visible projects. Archived projects
+    leave dashboard/kanban/Projects/pickers; history stays in
+    reports and the project can be unarchived any time."""
+    _profile, _employee, _admin, managerish = \
+        project_summary.actor_flags(request.user)
+    if not managerish:
+        raise PermissionDenied
+    project = get_object_or_404(
+        project_summary.visible_projects(request.user), pk=pk
+    )
+    if project.status == Project.Status.ARCHIVED:
+        project.status = Project.Status.ACTIVE
+        action = "project.unarchive"
+        message = _("Project unarchived.")
+    else:
+        project.status = Project.Status.ARCHIVED
+        action = "project.archive"
+        message = _(
+            "Project archived. It stays in reports and can be "
+            "unarchived from Projects → Archived."
+        )
+    project.save(update_fields=["status", "updated_at"])
+    audit.record(request.user, action, project)
+    messages.success(request, message)
+    return _task_action_redirect(request)
+
+
+@login_required
+@require_POST
 def project_task_add(request, pk):
     """Inline add-task from the project accordion. Manager/admin
     only (member 403), manager scoped to visible projects and
@@ -497,9 +570,22 @@ def project_browse_detail(request, pk):
         {a.pk: a for task in tasks for a in task.assignees.all()}.values(),
         key=lambda e: e.name,
     )
+    show_completed = request.GET.get("completed") == "1"
+    visible_tasks, hidden_completed = _hide_old_completed(
+        tasks, show_completed
+    )
+    task_count = sum(counts.values())
     return render(request, "projects/project_browse_detail.html", {
         "project": project,
-        "tasks": tasks,
+        "tasks": visible_tasks,
+        "hidden_completed": hidden_completed,
+        "show_completed": show_completed,
+        "all_complete": (
+            not project.is_operational
+            and task_count > 0
+            and counts[Task.DerivedStatus.COMPLETE] == task_count
+        ),
+        "can_archive": managerish,
         "counts": counts,
         "task_count": sum(counts.values()),
         "tasks_complete": counts[Task.DerivedStatus.COMPLETE],

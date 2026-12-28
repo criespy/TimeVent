@@ -586,3 +586,79 @@ class TasksCompletedPercentTests(ProjectViewBase):
         )
         self.assertEqual(response.context["task_count"], 5)
         self.assertEqual(response.context["tasks_complete"], 1)
+
+
+class ArchiveFlowTests(ProjectViewBase):
+    def test_old_completed_hidden_with_toggle(self):
+        old = make_task(
+            self.erp, "Ancient Done Task", [self.alice_emp],
+            completed_at=timezone.now() - timedelta(days=60),
+            completed_by=self.alice_emp,
+        )
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("project_list"))
+        row = [r for r in response.context["summaries"]
+               if r["project"].pk == self.erp.pk][0]
+        names = [t.name for t in row["tasks"]]
+        self.assertNotIn("Ancient Done Task", names)
+        self.assertIn("Done Task", names)  # recent completion stays
+        self.assertEqual(row["hidden_completed"], 1)
+        # Counts still include the hidden task.
+        self.assertEqual(row["counts"]["COMPLETE"], 2)
+        response = self.client.get(
+            reverse("project_list") + "?completed=1"
+        )
+        row = [r for r in response.context["summaries"]
+               if r["project"].pk == self.erp.pk][0]
+        self.assertIn(
+            "Ancient Done Task", [t.name for t in row["tasks"]]
+        )
+        # Detail page same rule.
+        response = self.client.get(
+            reverse("project_detail", args=[self.erp.pk])
+        )
+        self.assertEqual(response.context["hidden_completed"], 1)
+        self.assertNotIn(
+            old.pk, [t.pk for t in response.context["tasks"]]
+        )
+
+    def test_archive_prompt_and_toggle(self):
+        finished = Project.objects.create(name="Finished Project")
+        finished.members.add(self.alice_emp, self.manager_emp)
+        make_task(
+            finished, "Only Task", [self.alice_emp],
+            completed_at=timezone.now(),
+            completed_by=self.alice_emp,
+        )
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("project_list"))
+        self.assertContains(response, "All tasks complete")
+        self.assertContains(response, "Archive project")
+        # Member sees no archive button and cannot POST it.
+        self.client.force_login(self.alice)
+        response = self.client.get(reverse("project_list"))
+        self.assertNotContains(response, "Archive project")
+        response = self.client.post(
+            reverse("project_archive_toggle", args=[finished.pk])
+        )
+        self.assertEqual(response.status_code, 403)
+        # Manager archives: leaves active list, appears under
+        # ?archived=1 with unarchive.
+        self.client.force_login(self.manager)
+        self.client.post(
+            reverse("project_archive_toggle", args=[finished.pk])
+        )
+        finished.refresh_from_db()
+        self.assertEqual(finished.status, Project.Status.ARCHIVED)
+        response = self.client.get(reverse("project_list"))
+        self.assertNotContains(response, "Finished Project")
+        response = self.client.get(
+            reverse("project_list") + "?archived=1"
+        )
+        self.assertContains(response, "Finished Project")
+        self.assertContains(response, "Unarchive project")
+        self.client.post(
+            reverse("project_archive_toggle", args=[finished.pk])
+        )
+        finished.refresh_from_db()
+        self.assertEqual(finished.status, Project.Status.ACTIVE)

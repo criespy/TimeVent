@@ -138,6 +138,9 @@
     </div>
     {% endif %}
     <div class="mt-1">{% include "projects/_tasks_completed.html" with project=card.project tasks_complete=card.tasks_complete task_count=card.task_count tasks_percent=card.tasks_percent %}</div>
+    {% if card.task_count and card.tasks_complete == card.task_count and not card.project.is_operational %}
+    <div class="mt-2">{% include "projects/_archive_prompt.html" with project=card.project all_complete=True can_archive=True %}</div>
+    {% endif %}
   </div></div></div>
   {% empty %}
   <div class="col-12 text-muted">{% trans "No projects yet." %}</div>

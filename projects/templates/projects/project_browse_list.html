@@ -8,9 +8,20 @@
   #projects-accordion .accordion-button { font-size: 1rem; }
 </style>
 <div class="page-header d-flex flex-wrap align-items-center gap-3">
-  <h2 class="page-title">{% trans "Projects" %}</h2>
+  <h2 class="page-title">{% trans "Projects" %}{% if show_archived %}
+    <span class="badge bg-dark">{% trans "Archived" %}</span>{% endif %}</h2>
   <span class="text-muted">{% trans "Showing" %}
     <span data-accordion-count></span></span>
+  <span class="btn-group" role="group">
+    <a class="btn btn-sm {% if not show_archived %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+       href="{% url 'project_list' %}{% if show_completed %}?completed=1{% endif %}">{% trans "Active" %}</a>
+    <a class="btn btn-sm {% if show_archived %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+       href="{% url 'project_list' %}?archived=1{% if show_completed %}&amp;completed=1{% endif %}">{% trans "Archived" %}</a>
+  </span>
+  <a class="btn btn-sm btn-outline-secondary"
+     href="{% url 'project_list' %}?{% if show_archived %}archived=1&amp;{% endif %}{% if not show_completed %}completed=1{% endif %}">
+    {% if show_completed %}{% trans "Hide old completed" %}{% else %}{% trans "Show completed" %}{% endif %}
+  </a>
   <span class="ms-auto" style="min-width: 16rem">
     <input type="search" class="form-control" data-accordion-search
            placeholder="{% trans 'Search projects' %}"
@@ -63,10 +74,16 @@
        class="accordion-collapse collapse{% if row.is_open %} show{% endif %}"
        data-bs-parent="#projects-accordion">
     <div class="accordion-body p-0">
-      <div class="d-flex align-items-center gap-2 px-3 pt-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 px-3 pt-3">
         <span class="text-muted">{{ row.member_count }} {% trans "members" %}</span>
         <span class="text-muted">{% trans "Showing" %}
           <span data-filter-count-for="{{ row.table_id }}"></span></span>
+        {% if row.hidden_completed %}
+        <span class="text-muted">
+          {% blocktrans with n=row.hidden_completed %}{{ n }} completed over 30 days ago hidden{% endblocktrans %}
+        </span>
+        {% endif %}
+        {% include "projects/_archive_prompt.html" with project=row.project all_complete=row.all_complete can_archive=row.can_archive %}
         <a class="btn btn-sm btn-outline-secondary ms-auto"
            href="{% url 'project_detail' row.project.pk %}">{% trans "Open project" %}</a>
       </div>

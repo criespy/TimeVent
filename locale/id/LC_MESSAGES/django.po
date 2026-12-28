@@ -1451,3 +1451,27 @@ msgstr "Anda tidak dapat menandai tugas ini selesai (hanya penerima tugas, manaj
 
 msgid "Only a manager or admin can reopen a completed task."
 msgstr "Hanya manajer atau admin yang dapat membuka lagi tugas yang selesai."
+
+msgid "Show completed"
+msgstr "Tampilkan yang selesai"
+
+msgid "Hide old completed"
+msgstr "Sembunyikan selesai lama"
+
+msgid "All tasks complete"
+msgstr "Semua tugas selesai"
+
+msgid "Archive project"
+msgstr "Arsipkan proyek"
+
+msgid "Unarchive project"
+msgstr "Batalkan arsip proyek"
+
+msgid "Project unarchived."
+msgstr "Arsip proyek dibatalkan."
+
+msgid "Project archived. It stays in reports and can be unarchived from Projects → Archived."
+msgstr "Proyek diarsipkan. Tetap ada di laporan dan dapat dibatalkan arsipnya dari Projects → Archived."
+
+msgid "%(n)s completed over 30 days ago hidden"
+msgstr "%(n)s selesai lebih dari 30 hari lalu disembunyikan"

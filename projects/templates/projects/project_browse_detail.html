@@ -8,7 +8,8 @@
     {% if project.is_archived %}<span class="badge bg-dark">{% trans "Archived" %}</span>{% endif %}
   </h2>
   <span class="text-muted">{{ project.client|default:_("Internal project") }}</span>
-  <span class="ms-auto d-flex gap-2">
+  <span class="ms-auto d-flex flex-wrap gap-2">
+    {% include "projects/_archive_prompt.html" %}
     {% if show_team_link %}
     <a class="btn btn-outline-secondary" href="{% url 'team' %}?project={{ project.pk }}">{% trans "Team" %}</a>
     {% endif %}
@@ -55,8 +56,17 @@
 </div>
 
 <div class="card mb-3">
-  <div class="card-header d-flex align-items-center">
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
     <h3 class="card-title">{% trans "Tasks" %}</h3>
+    {% if hidden_completed %}
+    <span class="text-muted">
+      {% blocktrans with n=hidden_completed %}{{ n }} completed over 30 days ago hidden{% endblocktrans %}
+    </span>
+    {% endif %}
+    <a class="btn btn-sm btn-outline-secondary"
+       href="{{ request.path }}{% if not show_completed %}?completed=1{% endif %}">
+      {% if show_completed %}{% trans "Hide old completed" %}{% else %}{% trans "Show completed" %}{% endif %}
+    </a>
     <span class="text-muted ms-auto">{% trans "Showing" %}
       <span data-filter-count-for="project-tasks"></span></span>
   </div>

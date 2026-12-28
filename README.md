@@ -177,6 +177,15 @@ other drops are rejected with an explanation. Operational
 categories are excluded. Dragging uses vendored SortableJS 1.15.6
 (MIT, `static/sortablejs/`) with Tabler's drag styles.
 
+Completed tasks hide from the Projects accordion and project
+detail 30 days after completion (counts still include them;
+"Show completed" brings them back) — the same window as the
+kanban Complete column. When every task in a project is complete,
+dashboard/project surfaces offer **Archive project** (manager/
+admin): archived projects leave dashboard, kanban, Projects and
+pickers, stay in reports history, and can be unarchived from
+Projects → Archived. Nothing is ever deleted.
+
 ## Operational projects (IT support etc.)
 
 Work that has no project of its own — repairing printers, helping
