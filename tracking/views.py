@@ -578,7 +578,27 @@ def team(request):
     employees = report_lib.team_employees(request.user, request.employee)
     filters = report_lib.parse_filters(request, employees)
     context = report_lib.team_context(request, request.employee, filters)
+    # Skill finder: who in scope has skill X at score >= N.
+    from core.models import EmployeeSkill, Skill
+
+    skill_id = request.GET.get("skill") or ""
+    min_score = request.GET.get("min_score") or ""
+    skill_results = None
+    if skill_id.isdigit():
+        qs = EmployeeSkill.objects.filter(
+            skill_id=int(skill_id),
+            employee__in=employees,
+            skill__active=True,
+        ).select_related("employee", "skill")
+        if min_score.isdigit():
+            qs = qs.filter(score__gte=int(min_score))
+        skill_results = list(qs.order_by("-score", "employee__name"))
     context.update({
+        "skills": Skill.objects.filter(active=True)
+        .select_related("category"),
+        "skill_id": int(skill_id) if skill_id.isdigit() else None,
+        "min_score": int(min_score) if min_score.isdigit() else None,
+        "skill_results": skill_results,
         "filters": filters,
         "show_amounts": report_lib.show_amounts(
             request.user, request.employee

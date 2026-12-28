@@ -19,6 +19,8 @@ from projects.models import Client, Project, Task
 from . import audit, mailer
 from .forms import (
     ChangePasswordForm,
+    SkillCategoryForm,
+    SkillForm,
     CreateAccountForm,
     EmailSettingsForm,
     EmployeeForm,
@@ -31,10 +33,13 @@ from .models import (
     AuditLog,
     EmailSettings,
     Employee,
+    EmployeeSkill,
+    Skill,
+    SkillCategory,
     UserProfile,
     WorkspaceSettings,
 )
-from .permissions import admin_required, get_profile
+from .permissions import admin_required, get_profile, is_admin
 
 User = get_user_model()
 
@@ -129,6 +134,12 @@ def dashboard(request):
         "long_timer": bool(running and running.is_long_running),
         "manager_cards": tracking_reports.dashboard_cards(
             request.user, employee
+        ),
+        "own_skills": (
+            EmployeeSkill.objects.filter(
+                employee=employee, skill__active=True
+            ).select_related("skill", "skill__category")
+            if employee else []
         ),
         "recent_entries": (
             TimeEntry.objects.filter(employee=employee)
@@ -589,3 +600,171 @@ def email_settings_edit(request):
 def audit_list(request):
     entries = AuditLog.objects.select_related("actor_employee")[:200]
     return render(request, "core/audit_list.html", {"entries": entries})
+
+
+# ------------------------------------------------------------------ skills
+
+@admin_required
+def skill_list(request):
+    categories = SkillCategory.objects.prefetch_related("skills").all()
+    return render(request, "core/skill_list.html", {
+        "categories": categories,
+    })
+
+
+def _skill_form_page(request, form, title):
+    return render(request, "core/form_page.html",
+                  {"form": form, "title": title})
+
+
+@admin_required
+def skill_category_create(request):
+    form = SkillCategoryForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        category = form.save()
+        audit.record(request.user, "skill_category.create", category)
+        messages.success(request, _("Skill category created."))
+        return redirect("console_skill_list")
+    return _skill_form_page(request, form, _("Add skill category"))
+
+
+@admin_required
+def skill_category_edit(request, pk):
+    category = get_object_or_404(SkillCategory, pk=pk)
+    form = SkillCategoryForm(request.POST or None, instance=category)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        audit.record(request.user, "skill_category.update", category)
+        messages.success(request, _("Skill category updated."))
+        return redirect("console_skill_list")
+    return _skill_form_page(request, form, _("Edit skill category"))
+
+
+@admin_required
+@require_POST
+def skill_category_toggle(request, pk):
+    category = get_object_or_404(SkillCategory, pk=pk)
+    category.active = not category.active
+    category.save(update_fields=["active", "updated_at"])
+    audit.record(request.user, "skill_category.toggle", category)
+    return redirect("console_skill_list")
+
+
+@admin_required
+def skill_create(request):
+    initial = {}
+    raw = request.GET.get("category") or ""
+    if raw.isdigit():
+        initial["category"] = int(raw)
+    form = SkillForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        skill = form.save()
+        audit.record(request.user, "skill.create", skill)
+        messages.success(request, _("Skill created."))
+        return redirect("console_skill_list")
+    return _skill_form_page(request, form, _("Add skill"))
+
+
+@admin_required
+def skill_edit(request, pk):
+    skill = get_object_or_404(Skill, pk=pk)
+    form = SkillForm(request.POST or None, instance=skill)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        audit.record(request.user, "skill.update", skill)
+        messages.success(request, _("Skill updated."))
+        return redirect("console_skill_list")
+    return _skill_form_page(request, form, _("Edit skill"))
+
+
+@admin_required
+@require_POST
+def skill_toggle(request, pk):
+    skill = get_object_or_404(Skill, pk=pk)
+    skill.active = not skill.active
+    skill.save(update_fields=["active", "updated_at"])
+    audit.record(request.user, "skill.toggle", skill)
+    return redirect("console_skill_list")
+
+
+def _can_assess(request, employee):
+    """Admin, or the employee's direct manager."""
+    if is_admin(request.user):
+        return True
+    profile = get_profile(request.user)
+    actor = profile.employee if profile else None
+    return bool(actor and employee.manager_id == actor.pk)
+
+
+@login_required
+def employee_skills(request, pk):
+    """Skill scores for one employee.
+
+    Admin/manager assess (POST sets/removes a score); the employee
+    themself sees read-only. Anyone else 403.
+    """
+    from django.core.exceptions import PermissionDenied
+
+    employee = get_object_or_404(Employee, pk=pk)
+    profile = get_profile(request.user)
+    actor = profile.employee if profile else None
+    can_assess = _can_assess(request, employee)
+    is_self = bool(actor and actor.pk == employee.pk)
+    if not can_assess and not is_self:
+        raise PermissionDenied
+
+    if request.method == "POST":
+        if not can_assess:
+            raise PermissionDenied
+        skill = get_object_or_404(
+            Skill, pk=request.POST.get("skill"), active=True
+        )
+        raw_score = request.POST.get("score") or ""
+        if raw_score == "0":  # remove
+            EmployeeSkill.objects.filter(
+                employee=employee, skill=skill
+            ).delete()
+            audit.record(
+                request.user, "employee_skill.remove", employee,
+                f"{skill.name} removed",
+            )
+            messages.success(request, _("Skill removed."))
+        elif raw_score.isdigit() and 1 <= int(raw_score) <= 5:
+            obj, _created = EmployeeSkill.objects.update_or_create(
+                employee=employee, skill=skill,
+                defaults={
+                    "score": int(raw_score),
+                    "note": (request.POST.get("note") or "")[:300],
+                    "assessed_by": actor,
+                },
+            )
+            audit.record(
+                request.user, "employee_skill.score", employee,
+                f"{skill.name} = {obj.score}",
+            )
+            messages.success(request, _("Skill score saved."))
+        else:
+            messages.error(request, _("Score must be 1-5."))
+        return redirect("employee_skills", pk=employee.pk)
+
+    scores = {
+        es.skill_id: es
+        for es in EmployeeSkill.objects.filter(employee=employee)
+        .select_related("skill", "assessed_by")
+    }
+    categories = []
+    for category in SkillCategory.objects.filter(
+        active=True
+    ).prefetch_related("skills"):
+        rows = [
+            {"skill": skill, "score": scores.get(skill.pk)}
+            for skill in category.skills.all() if skill.active
+        ]
+        if rows:
+            categories.append({"category": category, "rows": rows})
+    return render(request, "core/employee_skills.html", {
+        "employee": employee,
+        "categories": categories,
+        "can_assess": can_assess,
+        "score_choices": EmployeeSkill.Score.choices,
+    })

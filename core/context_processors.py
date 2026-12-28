@@ -10,6 +10,7 @@ NAV_PREFIXES = (
     ("console_task", "console_tasks"),
     ("console_tag", "console_tags"),
     ("console_email_settings", "console_email_settings"),
+    ("console_skill", "console_skills"),
     ("console_settings", "console_settings"),
     ("console_audit", "console_audit"),
     ("console_home", "console_home"),

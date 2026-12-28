@@ -1,0 +1,80 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% trans "Skills" %} · {{ employee.name }}{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center gap-3">
+  {% include "core/_employee_avatar.html" with employee=employee size=48 %}
+  <div>
+    <h2 class="page-title mb-0">
+      {% blocktrans with name=employee.name %}Skills — {{ name }}{% endblocktrans %}
+    </h2>
+    <div class="text-muted">{{ employee.department }}</div>
+  </div>
+</div>
+<p class="text-muted">
+  {% if can_assess %}
+  {% trans "Score 1-5 per skill: 1 Beginner, 2 Basic, 3 Intermediate, 4 Advanced, 5 Expert. Choose — to remove a score." %}
+  {% else %}
+  {% trans "Your assessed skills (read-only; set by your manager or an admin)." %}
+  {% endif %}
+</p>
+{% for group in categories %}
+<div class="card mt-3">
+  <div class="card-header"><h3 class="card-title">
+    {{ group.category.name }}</h3></div>
+  <div class="table-responsive">
+    <table class="table card-table">
+      <tbody>
+      {% for row in group.rows %}
+      <tr>
+        <td>
+          <span class="fw-bold">{{ row.skill.name }}</span>
+          {% if row.skill.description %}
+          <span class="text-muted">· {{ row.skill.description }}</span>
+          {% endif %}
+          {% if row.score %}
+          <div class="text-muted small">
+            {% blocktrans with by=row.score.assessed_by|default:"—" when=row.score.updated_at|date:"Y-m-d" %}Assessed by {{ by }} · {{ when }}{% endblocktrans %}
+            {% if row.score.note %}· {{ row.score.note }}{% endif %}
+          </div>
+          {% endif %}
+        </td>
+        <td class="text-end text-nowrap" style="width:1%">
+          {% if can_assess %}
+          <form method="post" class="d-flex gap-1 align-items-center">
+            {% csrf_token %}
+            <input type="hidden" name="skill" value="{{ row.skill.pk }}">
+            <select name="score" class="form-select form-select-sm"
+                    aria-label="{% trans 'Score' %}">
+              <option value="0"{% if not row.score %} selected{% endif %}>—</option>
+              {% for value, label in score_choices %}
+              <option value="{{ value }}"
+                {% if row.score and row.score.score == value %}selected{% endif %}>
+                {{ label }}</option>
+              {% endfor %}
+            </select>
+            <input type="text" name="note" maxlength="300"
+                   class="form-control form-control-sm"
+                   style="width:10rem"
+                   placeholder="{% trans 'Note (optional)' %}"
+                   value="{{ row.score.note|default:'' }}">
+            <button class="btn btn-sm btn-primary" type="submit">
+              {% trans "Save" %}</button>
+          </form>
+          {% elif row.score %}
+          <span class="badge bg-blue">{{ row.score.score_label }}</span>
+          {% else %}
+          <span class="text-muted">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% empty %}
+<div class="card mt-2"><div class="card-body text-muted">
+  {% trans "No skills defined yet. An admin adds categories and skills in Console → Skills." %}
+</div></div>
+{% endfor %}
+{% endblock %}

@@ -1475,3 +1475,132 @@ msgstr "Proyek diarsipkan. Tetap ada di laporan dan dapat dibatalkan arsipnya da
 
 msgid "%(n)s completed over 30 days ago hidden"
 msgstr "%(n)s selesai lebih dari 30 hari lalu disembunyikan"
+
+msgid "Skills"
+msgstr "Keahlian"
+
+msgid "Skill category"
+msgstr "Kategori keahlian"
+
+msgid "Skill categories"
+msgstr "Kategori keahlian"
+
+msgid "Skill"
+msgstr "Keahlian"
+
+msgid "Employee skill"
+msgstr "Keahlian karyawan"
+
+msgid "Employee skills"
+msgstr "Keahlian karyawan"
+
+msgid "Score"
+msgstr "Skor"
+
+msgid "Assessed by"
+msgstr "Dinilai oleh"
+
+msgid "Sort order"
+msgstr "Urutan"
+
+msgid "Add category"
+msgstr "Tambah kategori"
+
+msgid "Add skill"
+msgstr "Tambah keahlian"
+
+msgid "Add skill category"
+msgstr "Tambah kategori keahlian"
+
+msgid "Edit skill category"
+msgstr "Ubah kategori keahlian"
+
+msgid "Edit skill"
+msgstr "Ubah keahlian"
+
+msgid "Skill category created."
+msgstr "Kategori keahlian dibuat."
+
+msgid "Skill category updated."
+msgstr "Kategori keahlian diperbarui."
+
+msgid "Skill created."
+msgstr "Keahlian dibuat."
+
+msgid "Skill updated."
+msgstr "Keahlian diperbarui."
+
+msgid "Skill removed."
+msgstr "Keahlian dihapus."
+
+msgid "Skill score saved."
+msgstr "Skor keahlian disimpan."
+
+msgid "Score must be 1-5."
+msgstr "Skor harus 1-5."
+
+msgid "My skills"
+msgstr "Keahlian saya"
+
+msgid "All skills"
+msgstr "Semua keahlian"
+
+msgid "Skill finder"
+msgstr "Pencari keahlian"
+
+msgid "Choose skill"
+msgstr "Pilih keahlian"
+
+msgid "Any score"
+msgstr "Skor berapa pun"
+
+msgid "Minimum score"
+msgstr "Skor minimum"
+
+msgid "Find"
+msgstr "Cari"
+
+msgid "No one in scope matches."
+msgstr "Tidak ada yang cocok dalam cakupan."
+
+msgid "No skills in this category yet."
+msgstr "Belum ada keahlian di kategori ini."
+
+msgid "No skill categories yet. Add a category, then skills inside it."
+msgstr "Belum ada kategori keahlian. Tambah kategori, lalu keahlian di dalamnya."
+
+msgid "Categories group skills. Employee scores (1-5) are set from Employees → Skills, by an admin or the employee's manager."
+msgstr "Kategori mengelompokkan keahlian. Skor karyawan (1-5) diatur dari Employees → Skills, oleh admin atau manajer karyawan."
+
+msgid "Score 1-5 per skill: 1 Beginner, 2 Basic, 3 Intermediate, 4 Advanced, 5 Expert. Choose — to remove a score."
+msgstr "Skor 1-5 per keahlian: 1 Pemula, 2 Dasar, 3 Menengah, 4 Mahir, 5 Ahli. Pilih — untuk menghapus skor."
+
+msgid "Your assessed skills (read-only; set by your manager or an admin)."
+msgstr "Keahlian Anda yang telah dinilai (hanya baca; diatur manajer atau admin)."
+
+msgid "No skills defined yet. An admin adds categories and skills in Console → Skills."
+msgstr "Belum ada keahlian. Admin menambah kategori dan keahlian di Console → Skills."
+
+msgid "Note (optional)"
+msgstr "Catatan (opsional)"
+
+msgid "1 · Beginner"
+msgstr "1 · Pemula"
+
+msgid "2 · Basic"
+msgstr "2 · Dasar"
+
+msgid "3 · Intermediate"
+msgstr "3 · Menengah"
+
+msgid "4 · Advanced"
+msgstr "4 · Mahir"
+
+msgid "5 · Expert"
+msgstr "5 · Ahli"
+
+msgid "Skills — %(name)s"
+msgstr "Keahlian — %(name)s"
+
+msgid "Assessed by %(by)s · %(when)s"
+msgstr "Dinilai oleh %(by)s · %(when)s"

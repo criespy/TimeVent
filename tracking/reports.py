@@ -702,6 +702,15 @@ def dashboard_cards(user, employee):
             task.name,
         )
 
+    from core.models import EmployeeSkill
+
+    top_skills = defaultdict(list)
+    for es in EmployeeSkill.objects.filter(
+        employee_id__in=employee_ids, skill__active=True
+    ).select_related("skill").order_by("-score", "skill__name"):
+        if len(top_skills[es.employee_id]) < 3:
+            top_skills[es.employee_id].append(es)
+
     employee_cards = []
     for emp in employees:
         tasks = sorted(
@@ -724,6 +733,7 @@ def dashboard_cards(user, employee):
             # task_sort_key); detail lives on /team/.
             "tasks": tasks[:2],
             "more_tasks": max(len(tasks) - 2, 0),
+            "top_skills": top_skills.get(emp.pk, []),
         })
 
     now = timezone.now()

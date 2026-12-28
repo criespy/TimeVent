@@ -11,6 +11,41 @@
 
 {% include "tracking/_report_filters.html" %}
 
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+    <span class="fw-bold">{% trans "Skill finder" %}</span>
+    <select name="skill" class="form-select" style="width:auto"
+            aria-label="{% trans 'Skill' %}">
+      <option value="">{% trans "Choose skill" %}</option>
+      {% for skill in skills %}
+      <option value="{{ skill.pk }}"{% if skill.pk == skill_id %} selected{% endif %}>
+        {{ skill.category.name }} / {{ skill.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="min_score" class="form-select" style="width:auto"
+            aria-label="{% trans 'Minimum score' %}">
+      <option value="">{% trans "Any score" %}</option>
+      {% for n in "12345" %}
+      <option value="{{ n }}"{% if min_score|stringformat:"s" == n %} selected{% endif %}>
+        ≥ {{ n }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline-primary" type="submit">
+      {% trans "Find" %}</button>
+    {% if skill_results is not None %}
+    <span class="d-flex flex-wrap gap-1 ms-2">
+      {% for es in skill_results %}
+      <a class="badge bg-azure-lt text-decoration-none"
+         href="{% url 'employee_skills' es.employee.pk %}">
+        {{ es.employee.name }} · {{ es.score }}</a>
+      {% empty %}
+      <span class="text-muted">{% trans "No one in scope matches." %}</span>
+      {% endfor %}
+    </span>
+    {% endif %}
+  </form>
+</div></div>
+
 <div class="row row-cards mb-3">
   <div class="col-6 col-md-3"><div class="card"><div class="card-body">
     <div class="text-muted">{% trans "Total hours" %}</div>

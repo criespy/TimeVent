@@ -186,6 +186,17 @@ admin): archived projects leave dashboard, kanban, Projects and
 pickers, stay in reports history, and can be unarchived from
 Projects → Archived. Nothing is ever deleted.
 
+## Skills
+
+Skills are grouped by category (Console → Skills, admin-managed).
+Each employee can hold many skills with an assessed **score 1-5**
+(1 Beginner … 5 Expert), set by an admin or the employee's direct
+manager from Employees → Skills (or the dashboard team card);
+employees see their own scores read-only. Score changes are
+audit-logged with assessor and date. Dashboard team cards show the
+top 3 skills; the Team page has a skill finder (skill + minimum
+score) for assignment decisions.
+
 ## Operational projects (IT support etc.)
 
 Work that has no project of its own — repairing printers, helping
