@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% load i18n static tracking_tags %}
+{% block title %}{% trans "Kanban" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<style>
+  .kanban-board {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(220px, 1fr));
+    gap: 0.75rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    align-items: start;
+  }
+  .kanban-col {
+    background: var(--tblr-bg-surface-secondary, rgba(0,0,0,0.03));
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 0.75rem;
+    padding: 0.5rem;
+    min-height: 16rem;
+  }
+  .kanban-col-head {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-weight: 700; font-size: 0.85rem; padding: 0.25rem 0.25rem 0.6rem;
+  }
+  .kanban-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+  .kanban-list { min-height: 12rem; }
+  .kanban-card {
+    background: var(--tblr-card-bg, #fff);
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 0.5rem;
+    padding: 0.6rem 0.7rem;
+    margin-bottom: 0.5rem;
+    cursor: grab;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    font-size: 0.85rem;
+  }
+  .kanban-card:active { cursor: grabbing; }
+  .kanban-card .sortable-ghost { opacity: 0.4; }
+  .sortable-ghost { opacity: 0.4; }
+  .sortable-drag { transform: rotate(2deg); box-shadow: 0 0.75rem 1.5rem rgba(0,0,0,0.25); }
+  .kanban-shake { animation: kanban-shake 0.35s; }
+  @keyframes kanban-shake {
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+</style>
+
+<div class="page-header d-flex flex-wrap align-items-center gap-3">
+  <h2 class="page-title">{% trans "Kanban" %}</h2>
+  <form method="get" class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+    <select name="project" class="form-select" style="width:auto"
+            aria-label="{% trans 'Project' %}" onchange="this.form.submit()">
+      <option value="">{% trans "All projects" %}</option>
+      {% for project in projects %}
+      <option value="{{ project.pk }}"{% if project.pk == project_id %} selected{% endif %}>
+        {{ project.name }}
+      </option>
+      {% endfor %}
+    </select>
+    <select name="mine" class="form-select" style="width:auto"
+            aria-label="{% trans 'Members' %}" onchange="this.form.submit()">
+      <option value="">{% trans "All members" %}</option>
+      <option value="1"{% if mine %} selected{% endif %}>{% trans "Only mine" %}</option>
+    </select>
+  </form>
+</div>
+<div class="text-muted mb-2" id="kanban-msg" role="status">
+  {% trans "Drag a card into Complete to mark it complete; drag out of Complete to reopen. Other columns are derived from assignees and entries." %}
+</div>
+
+<div class="kanban-board">
+  {% for column in columns %}
+  <div class="kanban-col">
+    <div class="kanban-col-head">
+      <span class="kanban-dot" style="background:{{ column.colour }}"></span>
+      {{ column.label }}
+      <span class="badge bg-secondary-lt">{{ column.tasks|length }}</span>
+      {% if column.status == 'COMPLETE' %}
+      <span class="text-muted fw-normal">{% trans "last 30 days" %}</span>
+      {% endif %}
+    </div>
+    <div class="kanban-list" data-status="{{ column.status }}">
+      {% for task in column.tasks %}
+      <div class="kanban-card" data-task-id="{{ task.pk }}"
+           data-can-complete="{% if task.can_complete %}1{% else %}0{% endif %}"
+           data-can-reopen="{% if task.can_reopen %}1{% else %}0{% endif %}">
+        <div class="fw-bold">{{ task.name }}</div>
+        <div class="text-muted small">{{ task.project.name }}</div>
+        <div class="d-flex align-items-center gap-1 mt-2">
+          {% for assignee in task.assignees.all %}
+            {% include "core/_employee_avatar.html" with employee=assignee size=22 %}
+          {% empty %}
+            <span class="text-muted small">{% trans "unassigned" %}</span>
+          {% endfor %}
+          {% for badge in task.schedule_badges %}
+            {% if badge.key == 'OVERDUE' %}
+            <span class="badge bg-red" title="{{ badge.label }}">OD</span>
+            {% elif badge.key == 'OVERRUN' %}
+            <span class="badge bg-red" title="{{ badge.label }}">OR</span>
+            {% endif %}
+          {% endfor %}
+          <span class="text-muted small text-nowrap ms-auto">
+            {% if task.is_complete %}
+              {% trans "done" %} {{ task.completed_at|date:"Y-m-d" }}
+            {% elif task.estimated_hours %}
+              {{ task.actual_seconds|duration_hm }} / {{ task.estimated_hours }}h
+            {% elif task.due_date %}
+              {% trans "Due" %} {{ task.due_date|date:"Y-m-d" }}
+            {% endif %}
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<script src="{% static 'sortablejs/Sortable.min.js' %}"></script>
+<script>
+(function () {
+  var msg = document.getElementById("kanban-msg");
+  var csrf = document.cookie.match(/csrftoken=([^;]+)/);
+  csrf = csrf ? csrf[1] : "";
+  var rejected = "{% trans 'Not allowed: status is derived — Assigned comes from assignees, On Progress from a timer or manual entry. Drag into Complete to mark complete.' %}";
+  var noPermComplete = "{% trans 'You cannot mark this task complete (assignee, their manager, or admin only).' %}";
+  var noPermReopen = "{% trans 'Only a manager or admin can reopen a completed task.' %}";
+
+  function post(url) {
+    var body = new URLSearchParams();
+    body.set("next", window.location.pathname + window.location.search);
+    return fetch(url, {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": csrf,
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: body.toString()
+    });
+  }
+
+  document.querySelectorAll(".kanban-list").forEach(function (list) {
+    new Sortable(list, {
+      group: "kanban",
+      animation: 150,
+      forceFallback: true,
+      onEnd: function (evt) {
+        var from = evt.from.dataset.status;
+        var to = evt.to.dataset.status;
+        if (from === to) return;
+        var card = evt.item;
+        var id = card.dataset.taskId;
+        function revert(text) {
+          msg.textContent = text;
+          evt.from.insertBefore(
+            card, evt.from.children[evt.oldIndex] || null
+          );
+          evt.to.classList.add("kanban-shake");
+          setTimeout(function () {
+            evt.to.classList.remove("kanban-shake");
+          }, 400);
+        }
+        if (to === "COMPLETE") {
+          if (card.dataset.canComplete !== "1") {
+            revert(noPermComplete); return;
+          }
+          post("{% url 'task_complete' 0 %}".replace("/0/", "/" + id + "/"))
+            .then(function (r) {
+              if (r.ok) { window.location.reload(); }
+              else { revert(noPermComplete); }
+            })
+            .catch(function () { revert(noPermComplete); });
+        } else if (from === "COMPLETE") {
+          if (card.dataset.canReopen !== "1") {
+            revert(noPermReopen); return;
+          }
+          post("{% url 'task_reopen' 0 %}".replace("/0/", "/" + id + "/"))
+            .then(function (r) {
+              // Reload: card lands in its derived column.
+              if (r.ok) { window.location.reload(); }
+              else { revert(noPermReopen); }
+            })
+            .catch(function () { revert(noPermReopen); });
+        } else {
+          revert(rejected);
+        }
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

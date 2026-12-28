@@ -159,6 +159,9 @@
           <li class="nav-item{% if active_nav == 'projects' %} active{% endif %}">
             <a class="nav-link" href="{% url 'project_list' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-folder"/></svg></span><span class="nav-link-title">{% trans "Projects" %}</span></a>
           </li>
+          <li class="nav-item{% if active_nav == 'kanban' %} active{% endif %}">
+            <a class="nav-link" href="{% url 'kanban' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-layout-kanban"/></svg></span><span class="nav-link-title">{% trans "Kanban" %}</span></a>
+          </li>
           {% if show_team %}
           <li class="nav-item{% if active_nav == 'team' %} active{% endif %}">
             <a class="nav-link" href="{% url 'team' %}"><span class="nav-link-icon"><svg class="icon" aria-hidden="true"><use href="#icon-users"/></svg></span><span class="nav-link-title">{% trans "Team" %}</span></a>

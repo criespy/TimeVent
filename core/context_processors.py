@@ -16,6 +16,7 @@ NAV_PREFIXES = (
     ("entry_", "entries"),
     ("entries", "entries"),
     ("timesheet", "timesheet"),
+    ("kanban", "kanban"),
     ("project_", "projects"),
     ("approval", "approvals"),
     ("reports", "reports"),

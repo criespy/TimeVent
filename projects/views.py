@@ -269,6 +269,117 @@ def project_browse_list(request):
 
 
 @login_required
+def kanban(request):
+    """Drag-and-drop board by derived task status.
+
+    Columns are New / Assigned / On Progress / Complete. Status is
+    derived, so the only meaningful drags are into Complete (mark
+    complete) and out of Complete (reopen, manager/admin); the
+    template JS rejects the rest with an explanation. Operational
+    categories are excluded (they never complete). Complete shows
+    the last 30 days. Scope: assigned-only visibility, managers
+    also see direct reports' tasks, admin sees all.
+    """
+    from datetime import timedelta
+
+    from django.db.models import Q
+
+    _profile, employee, admin, managerish = \
+        project_summary.actor_flags(request.user)
+    projects = list(
+        project_summary.visible_projects(request.user).active()
+        .exclude(kind=Project.Kind.OPERATIONAL)
+    )
+    if admin:
+        tasks_qs = Task.objects.all()
+    elif employee is None:
+        tasks_qs = Task.objects.none()
+    elif managerish:
+        tasks_qs = Task.objects.filter(
+            Q(project__members=employee)
+            & (Q(assignees__isnull=True) | Q(assignees=employee))
+            | Q(assignees__manager=employee)
+        ).distinct()
+    else:
+        tasks_qs = Task.objects.visible_to(employee)
+
+    raw_project = request.GET.get("project") or ""
+    project_id = int(raw_project) if raw_project.isdigit() else None
+    mine = request.GET.get("mine") == "1"
+
+    cutoff = timezone.now() - timedelta(days=30)
+    tasks_qs = (
+        tasks_qs.filter(archived=False)
+        .exclude(project__kind=Project.Kind.OPERATIONAL)
+        .exclude(project__status=Project.Status.ARCHIVED)
+        .filter(
+            Q(completed_at__isnull=True) | Q(completed_at__gte=cutoff)
+        )
+        .select_related("project")
+        .prefetch_related("assignees")
+        .distinct()
+    )
+    if project_id:
+        tasks_qs = tasks_qs.filter(project_id=project_id)
+    if mine and employee is not None:
+        tasks_qs = tasks_qs.filter(assignees=employee)
+
+    tasks = task_progress.enrich_tasks(list(tasks_qs))
+    for task in tasks:
+        task.can_complete = task_progress.can_complete(
+            task, request.user, employee
+        )
+        task.can_reopen = task_progress.can_reopen(
+            task, request.user, employee
+        )
+
+    def sort_key(task):
+        problem = any(
+            s in (Task.ScheduleStatus.OVERRUN,
+                  Task.ScheduleStatus.OVERDUE)
+            for s in task.schedule_statuses
+        )
+        from datetime import date as _date
+
+        return (
+            0 if problem else 1,
+            task.due_date is None,
+            task.due_date or _date.max,
+            task.name,
+        )
+
+    columns = []
+    for status, label, colour in (
+        (Task.DerivedStatus.NEW, _("New"), "#868e96"),
+        (Task.DerivedStatus.ASSIGNED, _("Assigned"), "#f2b705"),
+        (Task.DerivedStatus.ON_PROGRESS, _("On Progress"), "#206bc4"),
+        (Task.DerivedStatus.COMPLETE, _("Complete"), "#2fb344"),
+    ):
+        col_tasks = sorted(
+            (t for t in tasks if t.derived_status == status),
+            key=sort_key,
+        )
+        if status == Task.DerivedStatus.COMPLETE:
+            col_tasks = sorted(
+                col_tasks,
+                key=lambda t: t.completed_at or cutoff,
+                reverse=True,
+            )[:30]
+        columns.append({
+            "status": status,
+            "label": label,
+            "colour": colour,
+            "tasks": col_tasks,
+        })
+    return render(request, "projects/kanban.html", {
+        "columns": columns,
+        "projects": projects,
+        "project_id": project_id,
+        "mine": mine,
+    })
+
+
+@login_required
 @require_POST
 def project_task_add(request, pk):
     """Inline add-task from the project accordion. Manager/admin

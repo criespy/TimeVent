@@ -154,8 +154,9 @@ Built in slices:
   timers count to now) and the due date: **Overrun** when actual
   hours exceed the estimate, **Overdue** when today (Asia/Jakarta)
   is past the due date — both badges can show at once — otherwise
-  **On-track**. Completed tasks freeze their final schedule state
-  (completed late stays Overdue). Status and badges appear in the
+  **On-track**. Completed tasks freeze their final schedule state;
+  lateness is judged by the last entry's end (when the work actually
+  finished), not the mark-complete click. Status and badges appear in the
   console task list, the team page, task-grouped reports (including
   CSV/Excel export) and the dashboard cards.
 - The manager dashboard (admins see everyone) adds a card per team
@@ -164,6 +165,17 @@ Built in slices:
   problems (Overdue/Overrun) first — and a card per project with
   task counts by status, overdue/overrun counts, and hours logged
   vs the project estimate.
+
+## Kanban board
+
+`/projects/kanban/` shows tasks as drag-and-drop cards in derived
+status columns (New / Assigned / On Progress / Complete, the last
+30 days for Complete), filterable by project and only-mine. Because
+status is derived, the only meaningful drags are into Complete
+(mark complete) and out of Complete (reopen, manager/admin) —
+other drops are rejected with an explanation. Operational
+categories are excluded. Dragging uses vendored SortableJS 1.15.6
+(MIT, `static/sortablejs/`) with Tabler's drag styles.
 
 ## Operational projects (IT support etc.)
 
