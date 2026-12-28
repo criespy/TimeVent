@@ -1604,3 +1604,15 @@ msgstr "Keahlian — %(name)s"
 
 msgid "Assessed by %(by)s · %(when)s"
 msgstr "Dinilai oleh %(by)s · %(when)s"
+
+msgid "Click a bar section to set the score — it saves instantly. Click the current level again to clear."
+msgstr "Klik bagian bar untuk mengatur skor — tersimpan seketika. Klik level saat ini lagi untuk menghapus."
+
+msgid "Saving…"
+msgstr "Menyimpan…"
+
+msgid "Saved"
+msgstr "Tersimpan"
+
+msgid "Save failed"
+msgstr "Gagal menyimpan"

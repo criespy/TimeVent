@@ -720,6 +720,7 @@ def employee_skills(request, pk):
             Skill, pk=request.POST.get("skill"), active=True
         )
         raw_score = request.POST.get("score") or ""
+        ajax = request.headers.get("X-Requested-With") == "fetch"
         if raw_score == "0":  # remove
             EmployeeSkill.objects.filter(
                 employee=employee, skill=skill
@@ -728,6 +729,10 @@ def employee_skills(request, pk):
                 request.user, "employee_skill.remove", employee,
                 f"{skill.name} removed",
             )
+            if ajax:
+                from django.http import JsonResponse
+
+                return JsonResponse({"ok": True, "score": 0})
             messages.success(request, _("Skill removed."))
         elif raw_score.isdigit() and 1 <= int(raw_score) <= 5:
             obj, _created = EmployeeSkill.objects.update_or_create(
@@ -742,8 +747,19 @@ def employee_skills(request, pk):
                 request.user, "employee_skill.score", employee,
                 f"{skill.name} = {obj.score}",
             )
+            if ajax:
+                from django.http import JsonResponse
+
+                return JsonResponse({"ok": True, "score": obj.score})
             messages.success(request, _("Skill score saved."))
         else:
+            if ajax:
+                from django.http import JsonResponse
+
+                return JsonResponse(
+                    {"ok": False, "error": _("Score must be 1-5.")},
+                    status=400,
+                )
             messages.error(request, _("Score must be 1-5."))
         return redirect("employee_skills", pk=employee.pk)
 

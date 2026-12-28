@@ -128,3 +128,23 @@ class SkillTests(TestCase):
         response = self.client.get(reverse("dashboard"))
         self.assertContains(response, "My skills")
         self.assertContains(response, "Docker 2")
+
+
+class SkillBarAjaxTests(SkillTests):
+    def test_ajax_save_returns_json_and_bar_markup(self):
+        url = reverse("employee_skills", args=[self.alice_emp.pk])
+        self.client.force_login(self.manager)
+        response = self.client.get(url)
+        self.assertContains(response, "skill-seg")
+        self.assertNotContains(response, "<select name=\"score\"")
+        response = self.client.post(
+            url, {"skill": self.python.pk, "score": 3},
+            HTTP_X_REQUESTED_WITH="fetch",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"ok": True, "score": 3})
+        response = self.client.post(
+            url, {"skill": self.python.pk, "score": 9},
+            HTTP_X_REQUESTED_WITH="fetch",
+        )
+        self.assertEqual(response.status_code, 400)
