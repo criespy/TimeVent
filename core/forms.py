@@ -22,11 +22,22 @@ class ColourMixin:
 class EmployeeForm(forms.ModelForm):
     class Meta:
         model = Employee
-        fields = ["name", "email", "department", "manager", "active"]
+        fields = [
+            "name", "email", "department", "photo", "manager", "active",
+        ]
+        help_texts = {
+            "photo": _(
+                "Optional. Shown on team cards; initials are used "
+                "when empty."
+            ),
+        }
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control"}),
             "email": forms.EmailInput(attrs={"class": "form-control"}),
             "department": forms.TextInput(attrs={"class": "form-control"}),
+            "photo": forms.ClearableFileInput(
+                attrs={"class": "form-control", "accept": "image/*"}
+            ),
             "manager": forms.Select(attrs={"class": "form-select"}),
         }
 

@@ -65,47 +65,42 @@
 <div class="row row-cards">
   {% for card in manager_cards.employee_cards %}
   <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
-    <div class="d-flex align-items-center">
-      <div>
-        <div class="fw-bold">{{ card.employee.name }}</div>
-        <div class="text-muted">{{ card.employee.department }}</div>
+    <div class="d-flex align-items-center gap-3">
+      {% include "core/_employee_avatar.html" with employee=card.employee size=48 running=card.running %}
+      <div class="min-w-0">
+        <div class="fw-bold text-truncate">{{ card.employee.name }}</div>
+        <div class="text-muted text-truncate">{{ card.employee.department }}</div>
       </div>
       {% if card.running %}
       <span class="badge bg-green ms-auto">{% trans "Running" %}</span>
+      {% else %}
+      <span class="badge bg-secondary-lt ms-auto">{% trans "Idle" %}</span>
       {% endif %}
     </div>
-    {% if card.running %}
-    <div class="text-muted mt-1">
-      {{ card.running.project.name }}{% if card.running.task %} / {{ card.running.task.name }}{% endif %}
-      · {% trans "since" %} {{ card.running.started_at|date:"H:i" }}
+    <div class="mt-2 text-truncate">
+      {% if card.running %}
+      <span class="fw-bold">{{ card.running.task.name|default:card.running.description }}</span>
+      <span class="text-muted">· {{ card.running.project.name }} · {% trans "since" %} {{ card.running.started_at|date:"H:i" }}</span>
+      {% else %}
+      <span class="text-muted">{% trans "No timer running" %}{% if card.last_stopped %} · {% trans "last stopped" %} {{ card.last_stopped|date:"H:i" }}{% endif %}</span>
+      {% endif %}
     </div>
-    {% endif %}
-    <div class="mt-2">
-      <span class="text-muted">{% trans "Assigned projects" %}:</span>
-      {{ card.project_names|join:", "|default:"—" }}
-    </div>
-    <div class="mt-2">
-      <span class="text-muted">{% trans "Assigned tasks" %}:</span>
+    <div class="mt-2 pt-2 border-top d-grid gap-1">
       {% for task in card.tasks %}
-      <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
-        <span>{{ task.name }} <span class="text-muted">({{ task.project.name }})</span></span>
+      <div class="d-flex align-items-center gap-1">
+        <span class="text-truncate">{{ task.name }}</span>
         {% include "projects/_task_badges.html" %}
-        <span class="text-muted">
-          {% if task.due_date %}{% trans "Due" %} {{ task.due_date|date:"Y-m-d" }} · {% endif %}
-          {{ task.actual_seconds|duration_hm }}{% if task.estimated_hours %} / {{ task.estimated_hours }} {% trans "hours" %}{% endif %}
+        <span class="text-muted text-nowrap ms-auto">
+          {% if task.estimated_hours %}{{ task.actual_seconds|duration_hm }} / {{ task.estimated_hours }}h{% elif task.due_date %}{% trans "Due" %} {{ task.due_date|date:"Y-m-d" }}{% endif %}
         </span>
-        {% include "projects/_task_complete_button.html" %}
       </div>
       {% empty %}
       <div class="text-muted">{% trans "No assigned tasks." %}</div>
       {% endfor %}
-      {% if card.more_tasks %}
-      <div class="mt-1">
-        <a href="{% url 'team' %}?member={{ card.employee.pk }}">
-          {% blocktrans with count=card.more_tasks %}+{{ count }} more{% endblocktrans %}
-        </a>
-      </div>
-      {% endif %}
+    </div>
+    <div class="mt-2 d-flex align-items-center text-muted">
+      <span>{% blocktrans with projects=card.project_count tasks=card.task_count %}{{ projects }} projects · {{ tasks }} tasks{% endblocktrans %}</span>
+      <a class="ms-auto" href="{% url 'team' %}?member={{ card.employee.pk }}">{% trans "Team" %} →</a>
     </div>
   </div></div></div>
   {% empty %}

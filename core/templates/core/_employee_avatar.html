@@ -1,0 +1,16 @@
+{% comment %}
+Employee avatar: photo when uploaded, initials on a stable
+per-person colour otherwise. Usage:
+  {% include "core/_employee_avatar.html" with employee=emp size=48 %}
+Optional: running=True/False adds a status dot.
+{% endcomment %}
+<span class="employee-avatar" style="width:{{ size|default:48 }}px;height:{{ size|default:48 }}px{% if not employee.photo %};background:{{ employee.avatar_colour }}{% endif %}">
+  {% if employee.photo %}
+  <img src="{{ employee.photo.url }}" alt="{{ employee.name }}">
+  {% else %}
+  <span style="font-size:{% widthratio size|default:48 3 1 %}px">{{ employee.initials }}</span>
+  {% endif %}
+  {% if running is not None %}
+  <span class="employee-avatar-dot{% if running %} is-running{% endif %}"></span>
+  {% endif %}
+</span>

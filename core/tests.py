@@ -437,6 +437,43 @@ class EmployeeArchiveTests(TestCase):
         self.assertTrue(self.emp.active)
         self.assertTrue(Employee.objects.filter(pk=self.emp.pk).exists())
 
+    def test_employee_photo_upload_and_avatar(self):
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (8, 8), (11, 61, 92)).save(buf, "PNG")
+        photo = SimpleUploadedFile(
+            "person.png", buf.getvalue(), content_type="image/png"
+        )
+        with self.settings(MEDIA_ROOT="/tmp/timevent-test-media"):
+            response = self.client.post(
+                reverse("console_employee_edit", args=[self.emp.pk]),
+                {
+                    "name": "Person",
+                    "email": "p@example.com",
+                    "department": "",
+                    "manager": "",
+                    "active": "on",
+                    "photo": photo,
+                },
+            )
+            self.assertRedirects(
+                response, reverse("console_employee_list")
+            )
+            self.emp.refresh_from_db()
+            self.assertTrue(self.emp.photo)
+            self.assertIn("employee_photos/", self.emp.photo.name)
+        # Initials + stable colour when no photo.
+        other = make_employee("Budi Santoso", "b@example.com")
+        self.assertEqual(other.initials, "BS")
+        self.assertEqual(
+            other.avatar_colour,
+            make_employee("Budi Santoso", "b2@example.com").avatar_colour,
+        )
+
     def test_manager_cycle_rejected(self):
         boss = make_employee("Boss", "boss@example.com",
                              manager=self.emp)

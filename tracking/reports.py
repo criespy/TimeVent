@@ -676,6 +676,17 @@ def dashboard_cards(user, employee):
             employee_id__in=employee_ids, ended_at__isnull=True
         ).select_related("project", "task")
     }
+    # Most recent stopped entry per employee ("last stopped HH:MM"
+    # on the simple dashboard card).
+    last_stopped = {}
+    for employee_id, ended_at in (
+        TimeEntry.objects.filter(
+            employee_id__in=employee_ids, ended_at__isnull=False
+        )
+        .order_by("employee_id", "-ended_at")
+        .values_list("employee_id", "ended_at")
+    ):
+        last_stopped.setdefault(employee_id, ended_at)
 
     def task_sort_key(task):
         problem = any(
@@ -705,9 +716,14 @@ def dashboard_cards(user, employee):
         employee_cards.append({
             "employee": emp,
             "running": running.get(emp.pk),
+            "last_stopped": last_stopped.get(emp.pk),
             "project_names": project_names,
-            "tasks": tasks[:8],
-            "more_tasks": max(len(tasks) - 8, 0),
+            "project_count": len(project_names),
+            "task_count": len(tasks),
+            # Simple card: top 2 tasks only (problems first via
+            # task_sort_key); detail lives on /team/.
+            "tasks": tasks[:2],
+            "more_tasks": max(len(tasks) - 2, 0),
         })
 
     now = timezone.now()

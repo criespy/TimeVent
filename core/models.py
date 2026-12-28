@@ -10,6 +10,9 @@ class Employee(models.Model):
     name = models.CharField(_("Name"), max_length=200)
     email = models.EmailField(_("Email"), unique=True)
     department = models.CharField(_("Department"), max_length=200, blank=True)
+    photo = models.ImageField(
+        _("Photo"), upload_to="employee_photos/", blank=True, null=True
+    )
     manager = models.ForeignKey(
         "self",
         verbose_name=_("Manager"),
@@ -32,10 +35,21 @@ class Employee(models.Model):
 
     @property
     def initials(self):
-        """Avatar initials (no photo field): first letters of the
+        """Avatar initials (when no photo): first letters of the
         first two name words, uppercased."""
         words = [w for w in self.name.split() if w]
         return "".join(w[0] for w in words[:2]).upper() or "?"
+
+    @property
+    def avatar_colour(self):
+        """Stable initials-avatar background from the name, so the
+        same person always gets the same colour."""
+        palette = [
+            "#0b3d5c", "#206bc4", "#7048b6", "#0ca678",
+            "#e8590c", "#d6336c", "#1098ad", "#5f3dc4",
+        ]
+        seed = sum(self.name.encode("utf-8"))
+        return palette[seed % len(palette)]
 
     def clean(self):
         if self.manager_id and self.pk and self.manager_id == self.pk:

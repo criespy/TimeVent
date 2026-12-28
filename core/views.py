@@ -347,21 +347,24 @@ def employee_list(request):
 
 @admin_required
 def employee_create(request):
-    form = EmployeeForm(request.POST or None)
+    form = EmployeeForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         employee = form.save()
         audit.record(request.user, "employee.create", employee)
         messages.success(request, _("Employee created."))
         return redirect("console_employee_list")
     return render(request, "core/form_page.html",
-                  {"form": form, "title": _("Add employee")})
+                  {"form": form, "title": _("Add employee"),
+                   "multipart": True})
 
 
 @admin_required
 def employee_edit(request, pk):
     employee = get_object_or_404(Employee, pk=pk)
     old_email = employee.email
-    form = EmployeeForm(request.POST or None, instance=employee)
+    form = EmployeeForm(
+        request.POST or None, request.FILES or None, instance=employee
+    )
     if request.method == "POST" and form.is_valid():
         form.save()
         audit.record(request.user, "employee.update", employee)
@@ -378,7 +381,8 @@ def employee_edit(request, pk):
                     messages.info(request, note)
         return redirect("console_employee_list")
     return render(request, "core/form_page.html",
-                  {"form": form, "title": _("Edit employee")})
+                  {"form": form, "title": _("Edit employee"),
+                   "multipart": True})
 
 
 @admin_required

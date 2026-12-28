@@ -200,6 +200,9 @@ msgstr "Tarif per jam"
 msgid "LDAP"
 msgstr "LDAP"
 
+msgid "Idle"
+msgstr "Tidak aktif"
+
 msgid "Language"
 msgstr "Bahasa"
 
@@ -310,6 +313,9 @@ msgstr "Pilih karyawan yang belum punya akun, lalu tentukan nama pengguna, peran
 
 msgid "Primary colour"
 msgstr "Warna utama"
+
+msgid "Photo"
+msgstr "Foto"
 
 msgid "Project"
 msgstr "Proyek"
@@ -541,6 +547,9 @@ msgstr "Belum ada catatan. Mulai timer di atas atau tambah catatan manual."
 
 msgid "No entries."
 msgstr "Tidak ada catatan."
+
+msgid "No timer running"
+msgstr "Tidak ada timer berjalan"
 
 msgid "No timer is running."
 msgstr "Tidak ada timer yang berjalan."
@@ -1126,6 +1135,13 @@ msgstr "Tugas dibuka kembali."
 msgid "Team members"
 msgstr "Anggota tim"
 
+msgid "last stopped"
+msgstr "terakhir berhenti"
+
+#, python-format
+msgid "%(projects)s projects · %(tasks)s tasks"
+msgstr "%(projects)s proyek · %(tasks)s tugas"
+
 msgid "logged"
 msgstr "tercatat"
 
@@ -1223,6 +1239,9 @@ msgstr "Tugas operasional adalah kategori yang dipakai ulang dan tidak dapat dit
 
 msgid "Operational tasks are reusable categories and cannot be reopened."
 msgstr "Tugas operasional adalah kategori yang dipakai ulang dan tidak dapat dibuka kembali."
+
+msgid "Optional. Shown on team cards; initials are used when empty."
+msgstr "Opsional. Ditampilkan di kartu tim; inisial dipakai bila kosong."
 
 msgid "Optional for operational categories."
 msgstr "Opsional untuk kategori operasional."

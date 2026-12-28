@@ -340,6 +340,13 @@ class DashboardCardsTests(ScheduleBase):
         self.assertContains(response, "Late config")
         self.assertContains(response, "Overdue")
         self.assertContains(response, "Overrun")
+        # Simple card: initials avatar (no photo), idle state,
+        # footer counts, top-2 tasks only.
+        self.assertContains(response, "employee-avatar")
+        self.assertContains(response, "Idle")
+        self.assertContains(response, "No timer running")
+        self.assertEqual(alice_card["project_count"], 1)
+        self.assertLessEqual(len(alice_card["tasks"]), 2)
 
         project_cards = cards["project_cards"]
         self.assertEqual(len(project_cards), 1)
