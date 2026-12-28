@@ -342,6 +342,10 @@ class DashboardCardsTests(ScheduleBase):
         self.assertContains(response, "Overrun")
         # Simple card: initials avatar (no photo), idle state,
         # footer counts, top-2 tasks only.
+        # Team cards only: compact OP/OD/OR badges.
+        self.assertContains(response, ">OP</span>")
+        self.assertContains(response, ">OD</span>")
+        self.assertContains(response, ">OR</span>")
         self.assertContains(response, "employee-avatar")
         self.assertContains(response, "Idle")
         self.assertContains(response, "No timer running")

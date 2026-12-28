@@ -89,7 +89,7 @@
       {% for task in card.tasks %}
       <div class="d-flex align-items-center gap-1">
         <span class="text-truncate">{{ task.name }}</span>
-        {% include "projects/_task_badges.html" %}
+        {% include "projects/_task_badges.html" with compact=True %}
         <span class="text-muted text-nowrap ms-auto">
           {% if task.estimated_hours %}{{ task.actual_seconds|duration_hm }} / {{ task.estimated_hours }}h{% elif task.due_date %}{% trans "Due" %} {{ task.due_date|date:"Y-m-d" }}{% endif %}
         </span>
