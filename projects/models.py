@@ -299,7 +299,13 @@ class Task(models.Model):
             statuses.append(self.ScheduleStatus.OVERRUN)
         if self.due_date:
             if self.is_complete:
-                done_day = timezone.localtime(self.completed_at).date()
+                # Lateness is judged by when the work actually
+                # ended (last entry end), not by when someone
+                # clicked mark-complete -- finishing 23:50 and
+                # clicking complete at 00:02 is on time. Fall back
+                # to the click time when the task has no entries.
+                finished_at = self.last_activity or self.completed_at
+                done_day = timezone.localtime(finished_at).date()
                 overdue = done_day > self.due_date
             else:
                 overdue = timezone.localdate() > self.due_date

@@ -147,6 +147,26 @@ class ScheduleBadgeTests(ScheduleBase):
         task.save(update_fields=["completed_at"])
         self.assertEqual(self.badges(task), ["OVERDUE"])
 
+    def test_complete_click_after_due_but_work_ended_on_time(self):
+        # Work ended before the due date; the mark-complete click
+        # came after it. Lateness follows the last entry end.
+        task = make_task(
+            self.project, due_date=TODAY - timedelta(days=1)
+        )
+        add_entry(self.alice_emp, self.project, task, 2, days_ago=2)
+        task.completed_at = timezone.now()
+        task.save(update_fields=["completed_at"])
+        self.assertEqual(self.badges(task), ["ON_TRACK"])
+
+    def test_work_ended_late_stays_overdue(self):
+        task = make_task(
+            self.project, due_date=TODAY - timedelta(days=3)
+        )
+        add_entry(self.alice_emp, self.project, task, 2, days_ago=1)
+        task.completed_at = timezone.now()
+        task.save(update_fields=["completed_at"])
+        self.assertEqual(self.badges(task), ["OVERDUE"])
+
     def test_complete_on_time_on_track(self):
         task = make_task(self.project)
         task.completed_at = timezone.now()
