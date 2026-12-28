@@ -2,6 +2,11 @@
 {% load i18n tracking_tags %}
 {% block title %}{% trans "My entries" %} · {{ workspace.app_name }}{% endblock %}
 {% block content %}
+<style>
+  /* Day accordion header at card-title size (Tabler .card-title:
+     1rem), not the h2 heading size it inherits. */
+  #entries-accordion .accordion-button { font-size: 1rem; }
+</style>
 <div class="page-header d-print-none d-flex flex-wrap align-items-center gap-3">
   <h2 class="page-title">{% trans "My entries" %}</h2>
   {% include "tracking/_week_nav.html" with nav_url="entries" %}
