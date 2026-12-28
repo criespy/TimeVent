@@ -2,25 +2,38 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.core import signing
 from django.db import connection, transaction
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import translation
+from django.utils import timezone, translation
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from projects.models import Client, Project, Task
 
-from . import audit
+from . import audit, mailer
 from .forms import (
     ChangePasswordForm,
     CreateAccountForm,
+    EmailSettingsForm,
     EmployeeForm,
+    ForgotPasswordForm,
     LinkAccountForm,
     UserProfileForm,
     WorkspaceSettingsForm,
 )
-from .models import AuditLog, Employee, UserProfile, WorkspaceSettings
+from .models import (
+    AuditLog,
+    EmailSettings,
+    Employee,
+    UserProfile,
+    WorkspaceSettings,
+)
 from .permissions import admin_required, get_profile
 
 User = get_user_model()
@@ -164,6 +177,129 @@ def change_password(request):
     })
 
 
+def _verification_note(request, profile):
+    """Send verification mail; return a user-facing note or ''."""
+    ok, error = mailer.send_verification_email(request, profile)
+    if ok:
+        return _("Verification email sent to %(email)s.") % {
+            "email": profile.employee.email
+        }
+    if error == "not-configured":
+        return _(
+            "Email is not configured yet, so no verification email "
+            "was sent. Configure Console → Email settings, then resend."
+        )
+    return _("Verification email failed: %(error)s") % {"error": error}
+
+
+def verify_email(request, token):
+    try:
+        data = signing.loads(
+            token, salt=mailer.VERIFY_SALT,
+            max_age=mailer.VERIFY_MAX_AGE,
+        )
+    except signing.BadSignature:
+        data = None
+    profile = None
+    if data:
+        profile = (
+            UserProfile.objects.select_related("user", "employee")
+            .filter(pk=data.get("profile_id"))
+            .first()
+        )
+    if (
+        profile is None
+        or profile.employee.email.lower()
+        != str(data.get("email", "")).lower()
+    ):
+        messages.error(
+            request,
+            _("This verification link is invalid or has expired. "
+              "Request a new one from your user menu."),
+        )
+        return redirect("login")
+    profile.email_verified_at = timezone.now()
+    profile.email_verified_for = profile.employee.email
+    profile.save(update_fields=[
+        "email_verified_at", "email_verified_for", "updated_at",
+    ])
+    audit.record(request.user if request.user.is_authenticated else None,
+                 "email.verify", profile)
+    messages.success(request, _("Email verified. Thank you."))
+    return redirect("dashboard" if request.user.is_authenticated
+                    else "login")
+
+
+@require_POST
+@login_required
+def resend_verification(request):
+    profile = get_profile(request.user)
+    if profile is None:
+        messages.error(request, _("No employee profile linked."))
+    elif profile.email_verified:
+        messages.info(request, _("Your email is already verified."))
+    else:
+        note = _verification_note(request, profile)
+        if note:
+            messages.info(request, note)
+    return redirect(request.POST.get("next") or "dashboard")
+
+
+def forgot_password(request):
+    form = ForgotPasswordForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        ident = form.cleaned_data["username_or_email"].strip()
+        profile = (
+            UserProfile.objects.select_related("user", "employee")
+            .filter(
+                Q(user__username__iexact=ident)
+                | Q(employee__email__iexact=ident),
+                user__is_active=True,
+            )
+            .first()
+        )
+        # Only a verified email may receive a reset link; the reply
+        # is identical either way (no account probing).
+        if profile is not None and profile.email_verified:
+            mailer.send_password_reset_email(request, profile)
+            audit.record(None, "password.reset_request", profile)
+        messages.info(
+            request,
+            _("If the account exists and its email is verified, a "
+              "password reset link has been sent."),
+        )
+        return redirect("login")
+    return render(request, "registration/forgot_password.html",
+                  {"form": form})
+
+
+def reset_password(request, uidb64, token):
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+    if user is None or not PasswordResetTokenGenerator().check_token(
+        user, token
+    ):
+        messages.error(
+            request,
+            _("This password reset link is invalid or has expired. "
+              "Request a new one."),
+        )
+        return redirect("forgot_password")
+    form = ChangePasswordForm(user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        audit.record(None, "password.reset", user)
+        messages.success(
+            request, _("Password changed. Please log in.")
+        )
+        return redirect("login")
+    return render(request, "registration/reset_password.html",
+                  {"form": form})
+
+
 @require_POST
 @login_required
 def set_theme(request):
@@ -224,11 +360,22 @@ def employee_create(request):
 @admin_required
 def employee_edit(request, pk):
     employee = get_object_or_404(Employee, pk=pk)
+    old_email = employee.email
     form = EmployeeForm(request.POST or None, instance=employee)
     if request.method == "POST" and form.is_valid():
         form.save()
         audit.record(request.user, "employee.update", employee)
         messages.success(request, _("Employee updated."))
+        if employee.email.lower() != old_email.lower():
+            # Verified-for no longer matches: status drops to
+            # not-verified; send a fresh verification link.
+            profile = getattr(employee, "profile", None)
+            if profile is not None:
+                profile.user.email = employee.email
+                profile.user.save(update_fields=["email"])
+                note = _verification_note(request, profile)
+                if note:
+                    messages.info(request, note)
         return redirect("console_employee_list")
     return render(request, "core/form_page.html",
                   {"form": form, "title": _("Edit employee")})
@@ -284,6 +431,9 @@ def user_add(request):
                 )
             audit.record(request.user, "user.create", profile)
             messages.success(request, _("Account created."))
+            note = _verification_note(request, profile)
+            if note:
+                messages.info(request, note)
             return redirect("console_user_list")
         if request.POST.get("form_kind") == "link" and link_form.is_valid():
             data = link_form.cleaned_data
@@ -293,6 +443,10 @@ def user_add(request):
             )
             audit.record(request.user, "user.link", profile)
             messages.success(request, _("Account linked."))
+            if not profile.email_verified:
+                note = _verification_note(request, profile)
+                if note:
+                    messages.info(request, note)
             return redirect("console_user_list")
     return render(request, "core/user_add.html",
                   {"create_form": create_form, "link_form": link_form})
@@ -364,6 +518,67 @@ def settings_edit(request):
     return render(request, "core/form_page.html",
                   {"form": form, "title": _("Workspace settings"),
                    "multipart": True, "form_note": form_note})
+
+
+@admin_required
+@require_POST
+def user_resend_verification(request, pk):
+    profile = get_object_or_404(
+        UserProfile.objects.select_related("user", "employee"), pk=pk
+    )
+    if profile.email_verified:
+        messages.info(request, _("Email is already verified."))
+    else:
+        note = _verification_note(request, profile)
+        if note:
+            messages.info(request, note)
+        audit.record(request.user, "email.verify_resend", profile)
+    return redirect("console_user_list")
+
+
+@admin_required
+def email_settings_edit(request):
+    cfg = EmailSettings.get_solo()
+    form = EmailSettingsForm(request.POST or None, instance=cfg)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        audit.record(request.user, "email_settings.update", cfg)
+        if request.POST.get("action") == "test":
+            to_email = (
+                request.POST.get("test_to", "").strip()
+                or cfg.from_email
+            )
+            ok, error = mailer.send_app_email(
+                _("%(app)s test email") % {
+                    "app": WorkspaceSettings.get_solo().app_name
+                },
+                _("This is a test email from %(app)s. "
+                  "Email settings work.") % {
+                    "app": WorkspaceSettings.get_solo().app_name
+                },
+                to_email,
+            )
+            if ok:
+                messages.success(
+                    request,
+                    _("Test email sent to %(email)s.")
+                    % {"email": to_email},
+                )
+            elif error == "not-configured":
+                messages.error(
+                    request,
+                    _("Email is not enabled/configured yet."),
+                )
+            else:
+                messages.error(
+                    request,
+                    _("Test email failed: %(error)s")
+                    % {"error": error},
+                )
+        else:
+            messages.success(request, _("Email settings saved."))
+        return redirect("console_email_settings")
+    return render(request, "core/email_settings.html", {"form": form})
 
 
 @admin_required

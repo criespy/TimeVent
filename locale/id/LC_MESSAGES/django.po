@@ -1261,3 +1261,138 @@ msgstr "Kata sandi diganti."
 
 msgid "Changed own password."
 msgstr "Mengganti kata sandi sendiri."
+
+msgid "Email settings"
+msgstr "Pengaturan email"
+
+msgid "Email verified at"
+msgstr "Email terverifikasi pada"
+
+msgid "Email verified for"
+msgstr "Email terverifikasi untuk"
+
+msgid "Email enabled"
+msgstr "Email diaktifkan"
+
+msgid "SMTP host"
+msgstr "Host SMTP"
+
+msgid "SMTP port"
+msgstr "Port SMTP"
+
+msgid "SMTP username"
+msgstr "Nama pengguna SMTP"
+
+msgid "SMTP password"
+msgstr "Kata sandi SMTP"
+
+msgid "Security"
+msgstr "Keamanan"
+
+msgid "Sender address"
+msgstr "Alamat pengirim"
+
+msgid "Reply-To"
+msgstr "Balas Ke"
+
+msgid "Leave blank to keep the saved password."
+msgstr "Kosongkan untuk mempertahankan kata sandi tersimpan."
+
+msgid "Required when email is enabled."
+msgstr "Wajib diisi bila email diaktifkan."
+
+msgid "Verified"
+msgstr "Terverifikasi"
+
+msgid "Not verified"
+msgstr "Belum terverifikasi"
+
+msgid "Resend verification"
+msgstr "Kirim ulang verifikasi"
+
+msgid "Resend verification email"
+msgstr "Kirim ulang email verifikasi"
+
+msgid "Verification email sent to %(email)s."
+msgstr "Email verifikasi terkirim ke %(email)s."
+
+msgid "Email is not configured yet, so no verification email was sent. Configure Console → Email settings, then resend."
+msgstr "Email belum dikonfigurasi, jadi email verifikasi tidak terkirim. Konfigurasikan Konsol → Pengaturan email, lalu kirim ulang."
+
+msgid "Verification email failed: %(error)s"
+msgstr "Email verifikasi gagal: %(error)s"
+
+msgid "This verification link is invalid or has expired. Request a new one from your user menu."
+msgstr "Tautan verifikasi ini tidak valid atau sudah kedaluwarsa. Minta yang baru dari menu pengguna Anda."
+
+msgid "Email verified. Thank you."
+msgstr "Email terverifikasi. Terima kasih."
+
+msgid "No employee profile linked."
+msgstr "Tidak ada profil karyawan yang terhubung."
+
+msgid "Your email is already verified."
+msgstr "Email Anda sudah terverifikasi."
+
+msgid "Email is already verified."
+msgstr "Email sudah terverifikasi."
+
+msgid "Username or email"
+msgstr "Nama pengguna atau email"
+
+msgid "If the account exists and its email is verified, a password reset link has been sent."
+msgstr "Jika akun ada dan emailnya terverifikasi, tautan reset kata sandi telah terkirim."
+
+msgid "This password reset link is invalid or has expired. Request a new one."
+msgstr "Tautan reset kata sandi ini tidak valid atau sudah kedaluwarsa. Minta yang baru."
+
+msgid "Password changed. Please log in."
+msgstr "Kata sandi diganti. Silakan masuk."
+
+msgid "Forgot password"
+msgstr "Lupa kata sandi"
+
+msgid "Forgot password?"
+msgstr "Lupa kata sandi?"
+
+msgid "Enter your username or verified email address and we will email you a password reset link."
+msgstr "Masukkan nama pengguna atau alamat email terverifikasi Anda dan kami akan mengirim tautan reset kata sandi."
+
+msgid "Send reset link"
+msgstr "Kirim tautan reset"
+
+msgid "Back to log in"
+msgstr "Kembali masuk"
+
+msgid "Reset password"
+msgstr "Reset kata sandi"
+
+msgid "Set new password"
+msgstr "Tetapkan kata sandi baru"
+
+msgid "Used for email verification and password reset links. The SMTP password is stored encrypted and never shown back; leave it blank to keep the saved one."
+msgstr "Digunakan untuk tautan verifikasi email dan reset kata sandi. Kata sandi SMTP disimpan terenkripsi dan tidak pernah ditampilkan kembali; kosongkan untuk mempertahankan yang tersimpan."
+
+msgid "Send test email to"
+msgstr "Kirim email uji ke"
+
+msgid "Defaults to sender address"
+msgstr "Bawaan: alamat pengirim"
+
+msgid "Save and send test email"
+msgstr "Simpan dan kirim email uji"
+
+msgid "Test email sent to %(email)s."
+msgstr "Email uji terkirim ke %(email)s."
+
+msgid "Email is not enabled/configured yet."
+msgstr "Email belum diaktifkan/dikonfigurasi."
+
+msgid "Test email failed: %(error)s"
+msgstr "Email uji gagal: %(error)s"
+
+msgid "Email settings saved."
+msgstr "Pengaturan email disimpan."
+
+msgid "Disabled"
+msgstr "Dinonaktifkan"

@@ -4,14 +4,23 @@
 <h2 class="page-title">{% trans "Users" %}</h2>
 <a class="btn btn-primary" href="{% url 'console_user_add' %}">{% trans "Add user" %}</a></div>
 <div class="card mt-2"><div class="table-responsive"><table class="table card-table">
-<thead><tr><th>{% trans "Username" %}</th><th>{% trans "Employee" %}</th><th>{% trans "Role" %}</th>
-<th>{% trans "Language" %}</th><th>{% trans "Login source" %}</th><th></th></tr></thead>
+<thead><tr><th>{% trans "Username" %}</th><th>{% trans "Employee" %}</th><th>{% trans "Email" %}</th>
+<th>{% trans "Role" %}</th><th>{% trans "Language" %}</th><th>{% trans "Login source" %}</th><th></th></tr></thead>
 <tbody>{% for p in profiles %}<tr>
-<td>{{ p.user.username }}{% if p.user.is_superuser %} <span class="badge bg-yellow">{% trans "Superuser" %}</span>{% endif %}</td>
-<td>{{ p.employee.name }}</td><td>{{ p.get_role_display }}</td>
+<td>{{ p.user.username }}{% if p.user.is_superuser %} <span class="badge bg-yellow">{% trans "Superuser" %}</span>{% endif %}{% if not p.user.is_active %} <span class="badge bg-red">{% trans "Disabled" %}</span>{% endif %}</td>
+<td>{{ p.employee.name }}</td>
+<td>{{ p.employee.email }}
+{% if p.email_verified %}<span class="badge bg-green">{% trans "Verified" %}</span>
+{% else %}<span class="badge bg-yellow">{% trans "Not verified" %}</span>{% endif %}</td>
+<td>{{ p.get_role_display }}</td>
 <td>{{ p.get_language_display }}</td><td>{{ p.get_login_source_display }}</td>
-<td class="text-end"><a class="btn btn-sm" href="{% url 'console_user_edit' p.pk %}">{% trans "Edit" %}</a></td></tr>
-{% empty %}<tr><td colspan="6" class="text-muted">{% trans "No users yet." %}</td></tr>{% endfor %}
+<td class="text-end">
+{% if not p.email_verified %}
+<form method="post" action="{% url 'console_user_resend_verification' p.pk %}" class="d-inline">
+{% csrf_token %}<button class="btn btn-sm" type="submit">{% trans "Resend verification" %}</button></form>
+{% endif %}
+<a class="btn btn-sm" href="{% url 'console_user_edit' p.pk %}">{% trans "Edit" %}</a></td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted">{% trans "No users yet." %}</td></tr>{% endfor %}
 </tbody></table></div></div>
 {% if unlinked_users %}
 <div class="alert alert-warning mt-3">

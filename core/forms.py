@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.utils.translation import gettext_lazy as _
 
-from .models import Employee, UserProfile, WorkspaceSettings
+from .models import EmailSettings, Employee, UserProfile, WorkspaceSettings
 
 User = get_user_model()
 HEX_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -189,3 +189,65 @@ class ChangePasswordForm(forms.Form):
         self.user.set_password(self.cleaned_data["new_password"])
         self.user.save(update_fields=["password"])
         return self.user
+
+
+class EmailSettingsForm(forms.ModelForm):
+    """SMTP settings; password blank-means-keep, never shown back."""
+
+    password = forms.CharField(
+        label=_("SMTP password"),
+        required=False,
+        widget=forms.PasswordInput(
+            attrs={"class": "form-control", "autocomplete": "new-password"},
+            render_value=False,
+        ),
+        help_text=_("Leave blank to keep the saved password."),
+    )
+
+    class Meta:
+        model = EmailSettings
+        fields = [
+            "enabled", "host", "port", "username", "password",
+            "security", "from_email", "reply_to",
+        ]
+        widgets = {
+            "host": forms.TextInput(attrs={"class": "form-control"}),
+            "port": forms.NumberInput(attrs={"class": "form-control"}),
+            "username": forms.TextInput(attrs={"class": "form-control"}),
+            "security": forms.Select(attrs={"class": "form-select"}),
+            "from_email": forms.EmailInput(
+                attrs={"class": "form-control"}
+            ),
+            "reply_to": forms.EmailInput(attrs={"class": "form-control"}),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("enabled"):
+            for field in ("host", "from_email"):
+                if not cleaned.get(field):
+                    self.add_error(
+                        field,
+                        _("Required when email is enabled."),
+                    )
+        return cleaned
+
+    def save(self, commit=True):
+        from .mailer import encrypt_password
+
+        obj = super().save(commit=False)
+        raw = self.cleaned_data.get("password")
+        if raw:
+            obj.password_encrypted = encrypt_password(raw)
+        if commit:
+            obj.save()
+        return obj
+
+
+class ForgotPasswordForm(forms.Form):
+    username_or_email = forms.CharField(
+        label=_("Username or email"),
+        widget=forms.TextInput(
+            attrs={"class": "form-control", "autocomplete": "username"}
+        ),
+    )

@@ -46,7 +46,14 @@ Built in slices:
   (no library) on the project pages, console task list and Team
   task table. Managers can add tasks scoped to their visible
   projects.
-- [ ] Slice 5 — Deploy (Docker + reverse proxy).
+- [x] **Email validation + reset**: per-user Verified/Not verified
+  status (verification link emailed on account creation and on
+  employee email change, resend from user menu/banner and Console →
+  Users), password reset by email to verified addresses only
+  (1-hour single-use link), SMTP server settings under Console →
+  Email settings (password stored encrypted, blank-means-keep,
+  test-send button). Login stays allowed while unverified.
+- [x] Slice 5 — Deploy (Docker + reverse proxy).
 
 ## Tracking rules
 

@@ -89,6 +89,15 @@ class UserProfile(models.Model):
     theme = models.CharField(
         _("Theme"), max_length=10, choices=Theme.choices, default=Theme.LIGHT
     )
+    # Email validation: verified_for records WHICH address was
+    # verified, so changing the employee email automatically drops
+    # the status back to not-verified until the new address confirms.
+    email_verified_at = models.DateTimeField(
+        _("Email verified at"), null=True, blank=True
+    )
+    email_verified_for = models.EmailField(
+        _("Email verified for"), blank=True, default=""
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -107,6 +116,14 @@ class UserProfile(models.Model):
     @property
     def is_manager(self):
         return self.role in (self.Role.ADMIN, self.Role.MANAGER)
+
+    @property
+    def email_verified(self):
+        return bool(
+            self.email_verified_at
+            and self.email_verified_for.lower()
+            == self.employee.email.lower()
+        )
 
 
 class WorkspaceSettings(models.Model):
@@ -164,6 +181,57 @@ class WorkspaceSettings(models.Model):
             "svg": "image/svg+xml",
             "ico": "image/x-icon",
         }.get(ext, "")
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):  # singleton: never deleted
+        pass
+
+    @classmethod
+    def get_solo(cls):
+        obj, _created = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class EmailSettings(models.Model):
+    """Singleton (pk=1): SMTP server settings, edited in Console.
+
+    The password is stored Fernet-encrypted (key derived from
+    SECRET_KEY, see core.mailer), never rendered back.
+    """
+
+    class Security(models.TextChoices):
+        STARTTLS = "STARTTLS", _("STARTTLS")
+        SSL = "SSL", _("SSL")
+        NONE = "NONE", _("None")
+
+    enabled = models.BooleanField(_("Email enabled"), default=False)
+    host = models.CharField(_("SMTP host"), max_length=200, blank=True)
+    port = models.PositiveIntegerField(_("SMTP port"), default=587)
+    username = models.CharField(
+        _("SMTP username"), max_length=200, blank=True
+    )
+    password_encrypted = models.TextField(blank=True, default="")
+    security = models.CharField(
+        _("Security"), max_length=10, choices=Security.choices,
+        default=Security.STARTTLS,
+    )
+    from_email = models.EmailField(_("Sender address"), blank=True)
+    reply_to = models.EmailField(_("Reply-To"), blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("Email settings")
+        verbose_name_plural = _("Email settings")
+
+    def __str__(self):
+        return self.host or "Email settings"
+
+    @property
+    def configured(self):
+        return bool(self.enabled and self.host and self.from_email)
 
     def save(self, *args, **kwargs):
         self.pk = 1

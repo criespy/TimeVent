@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Email settings" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header"><h2 class="page-title">{% trans "Email settings" %}</h2></div>
+<div class="alert alert-info">{% trans "Used for email verification and password reset links. The SMTP password is stored encrypted and never shown back; leave it blank to keep the saved one." %}</div>
+<div class="card mt-2"><div class="card-body">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      <div class="mb-3">
+        {% if field.field.widget.input_type == "checkbox" %}
+        <label class="form-check">
+          {{ field }}
+          <span class="form-check-label">{{ field.label }}</span>
+        </label>
+        {% else %}
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% endif %}
+        {% if field.help_text %}<div class="form-hint">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}
+          <div class="text-danger small">{{ error }}</div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    <div class="mb-3">
+      <label class="form-label" for="id_test_to">{% trans "Send test email to" %}</label>
+      <input class="form-control" id="id_test_to" name="test_to" type="email"
+             placeholder="{% trans 'Defaults to sender address' %}">
+    </div>
+    <button class="btn btn-primary" type="submit">{% trans "Save" %}</button>
+    <button class="btn btn-outline-primary" type="submit" name="action" value="test">{% trans "Save and send test email" %}</button>
+  </form>
+</div></div>
+{% endblock %}
