@@ -121,6 +121,62 @@ class TimerServiceTests(TrackingBase):
         with self.assertRaises(ValidationError):
             services.continue_entry(self.other_emp, past)
 
+    def test_latest_continuable_entry(self):
+        self.assertIsNone(
+            services.latest_continuable_entry(self.member_emp)
+        )
+        older = services.create_manual_entry(
+            self.member_emp, self.project,
+            at(self.monday, 9), at(self.monday, 10),
+            task=self.open_task, description="older job",
+        )
+        latest = services.create_manual_entry(
+            self.member_emp, self.project,
+            at(self.monday, 11), at(self.monday, 12),
+            task=self.open_task, description="latest job",
+        )
+        self.assertEqual(
+            services.latest_continuable_entry(self.member_emp), latest
+        )
+        # A completed task is not offered for quick resume; the
+        # next older continuable entry shows instead.
+        done_task = Task.objects.create(
+            project=self.project, name="Done task",
+        )
+        services.create_manual_entry(
+            self.member_emp, self.project,
+            at(self.monday, 13), at(self.monday, 14),
+            task=done_task, description="finished job",
+        )
+        done_task.completed_at = timezone.now()
+        done_task.save(update_fields=["completed_at"])
+        self.assertEqual(
+            services.latest_continuable_entry(self.member_emp), latest
+        )
+        self.assertNotEqual(
+            services.latest_continuable_entry(self.member_emp), older
+        )
+
+    def test_timer_card_shows_latest_with_continue(self):
+        services.create_manual_entry(
+            self.member_emp, self.project,
+            at(self.monday, 9), at(self.monday, 10),
+            task=self.open_task, description="resume me",
+        )
+        self.client.force_login(self.member)
+        response = self.client.get(reverse("entries"))
+        self.assertContains(response, "Latest")
+        self.assertContains(response, "resume me")
+        self.assertContains(response, "Alpha / Open task")
+        self.assertContains(response, "Continue")
+        # While a timer runs, the quick-resume row is hidden.
+        services.start_timer(
+            self.member_emp, self.project, task=self.open_task,
+            description="running now",
+        )
+        response = self.client.get(reverse("entries"))
+        self.assertNotContains(response, "resume me")
+
     def test_assigned_only_enforced(self):
         with self.assertRaises(ValidationError):
             services.start_timer(

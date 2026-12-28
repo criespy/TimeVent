@@ -42,6 +42,12 @@ def timer(request):
     return {
         "timer_employee": employee,
         "running_entry": running,
+        # Quick-resume row on the start card; pointless while a
+        # timer is already running.
+        "latest_entry": (
+            None if running
+            else services.latest_continuable_entry(employee)
+        ),
         "timer_form": TimerStartForm(employee=employee),
         **approvals_nav,
     }

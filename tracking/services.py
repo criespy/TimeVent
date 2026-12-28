@@ -295,6 +295,28 @@ def stop_timer(employee, now=None):
     return current
 
 
+def latest_continuable_entry(employee):
+    """Most recently ended own entry that Continue can restart:
+    has a description and a task, task not complete/archived,
+    project not archived. None when there is nothing to resume."""
+    candidates = (
+        TimeEntry.objects.filter(
+            employee=employee,
+            ended_at__isnull=False,
+            task__isnull=False,
+            task__archived=False,
+            task__completed_at__isnull=True,
+        )
+        .exclude(project__status=Project.Status.ARCHIVED)
+        .select_related("project", "task")
+        .order_by("-ended_at", "-started_at")[:5]
+    )
+    for entry in candidates:
+        if (entry.description or "").strip():
+            return entry
+    return None
+
+
 @transaction.atomic
 def continue_entry(employee, entry, now=None):
     """Restart a past own entry as a new running entry."""

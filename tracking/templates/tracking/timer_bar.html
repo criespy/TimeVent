@@ -75,6 +75,24 @@
             <button class="btn btn-success" type="submit">{% trans "Start" %}</button>
           </div>
         </form>
+        {% if latest_entry %}
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2 pt-2 border-top">
+          <span class="badge bg-secondary-lt">{% trans "Latest" %}</span>
+          <span class="fw-bold">{{ latest_entry.description }}</span>
+          <span class="text-muted">
+            {{ latest_entry.project.name }} / {{ latest_entry.task.name }}
+            · {% trans "stopped" %} {{ latest_entry.ended_at|date:"Y-m-d H:i" }}
+          </span>
+          <form method="post" class="ms-auto"
+                action="{% url 'entry_continue' latest_entry.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn-outline-success" type="submit">
+              {% trans "Continue" %}
+            </button>
+          </form>
+        </div>
+        {% endif %}
       </div>
     </div>
     {% endif %}

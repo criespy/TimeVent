@@ -197,6 +197,9 @@ msgstr "LDAP"
 msgid "Language"
 msgstr "Bahasa"
 
+msgid "Latest"
+msgstr "Terakhir"
+
 msgid "Leave empty for an internal project."
 msgstr "Kosongkan untuk proyek internal."
 
@@ -1125,6 +1128,9 @@ msgstr "anggota"
 
 msgid "since"
 msgstr "sejak"
+
+msgid "stopped"
+msgstr "berhenti"
 
 #, python-format
 msgid "+%(count)s more"
