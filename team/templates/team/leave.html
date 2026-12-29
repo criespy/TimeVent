@@ -64,7 +64,7 @@
                 <form method="post" action="{% url 'leave_decide' leave.pk %}" class="d-inline">
                   {% csrf_token %}
                   <button name="decision" value="approve" class="btn btn-sm btn-success">{% trans "Approve" %}</button>
-                  <button name="decision" value="reject" class="btn btn-sm btn-outline-danger">{% trans "Reject" %}</button>
+                  <button name="decision" value="reject" class="btn btn-sm btn-outline-danger" onclick="return confirm('{% trans "Reject this leave request?" %}')">{% trans "Reject" %}</button>
                 </form>
               </td>
             </tr>
