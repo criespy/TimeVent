@@ -480,6 +480,20 @@ def project_task_add(request, pk):
     )
 
 
+def _milestones_with_progress(project):
+    from work.models import Milestone
+
+    milestones = list(
+        Milestone.objects.filter(project=project)
+        .prefetch_related("tasks"))
+    for milestone in milestones:
+        done, total = milestone.task_progress()
+        milestone.tasks_done, milestone.tasks_total = done, total
+        milestone.tasks_percent = (
+            round(done * 100 / total) if total else None)
+    return milestones
+
+
 @login_required
 def project_browse_detail(request, pk):
     from collections import defaultdict
@@ -600,6 +614,8 @@ def project_browse_detail(request, pk):
         "assignees": assignees,
         "can_add_task": managerish,
         "show_team_link": managerish,
+        "milestones": _milestones_with_progress(project),
+        "can_manage_milestones": managerish,
     })
 
 

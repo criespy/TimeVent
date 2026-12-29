@@ -56,6 +56,19 @@ def healthz(request):
     return HttpResponse("ok", content_type="text/plain")
 
 
+def _upcoming_milestones(user):
+    """Open milestones on visible projects, overdue first."""
+    from projects import project_summary
+    from work.models import Milestone
+
+    return list(
+        Milestone.objects.filter(
+            project__in=project_summary.visible_projects(user),
+            completed_at__isnull=True,
+        ).select_related("project").order_by("due_date")[:8]
+    )
+
+
 @login_required
 def dashboard(request):
     from django.utils import timezone
@@ -138,6 +151,7 @@ def dashboard(request):
             ).select_related("skill", "skill__category")
             if employee else []
         ),
+        "upcoming_milestones": _upcoming_milestones(request.user),
         "recent_entries": (
             TimeEntry.objects.filter(employee=employee)
             .select_related("project", "task")

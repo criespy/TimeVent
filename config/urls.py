@@ -16,6 +16,7 @@ urlpatterns = [
     path("", include("core.urls")),
     path("", include("team.urls")),
     path("", include("tracking.urls")),
+    path("", include("work.urls")),
     path("projects/", include("projects.browse_urls")),
     path("console/projects/", include("projects.urls")),
     re_path(r"^media/(?P<path>.*)$", media_serve),

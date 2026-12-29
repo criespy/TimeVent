@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if milestone %}{% trans "Edit milestone" %}{% else %}{% trans "Add milestone" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header d-print-none">
+  <h2 class="page-title">{% if milestone %}{% trans "Edit milestone" %}{% else %}{% trans "Add milestone" %}{% endif %} · {{ project.name }}</h2>
+</div>
+<div class="card mt-3" style="max-width:640px">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3"><label class="form-label">{% trans "Name" %}</label>{{ form.name }}{{ form.name.errors }}</div>
+      <div class="mb-3"><label class="form-label">{% trans "Due date" %}</label>{{ form.due_date }}{{ form.due_date.errors }}</div>
+      <div class="mb-3"><label class="form-label">{% trans "Description" %}</label>{{ form.description }}</div>
+      <div class="mb-3"><label class="form-label">{{ form.tasks.label }}</label>{{ form.tasks }}
+        <div class="form-hint">{% trans "Progress bar follows completed linked tasks." %}</div>
+      </div>
+      <button class="btn btn-primary">{% trans "Save" %}</button>
+      <a class="btn btn-outline-secondary" href="{% url 'project_detail' project.pk %}">{% trans "Back" %}</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
