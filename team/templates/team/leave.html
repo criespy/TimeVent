@@ -90,7 +90,7 @@
               <td>{{ leave.decided_by.name|default:"—" }}</td>
               <td class="text-end">
                 {% if leave.status == "PENDING" or leave.status == "APPROVED" %}
-                <form method="post" action="{% url 'leave_cancel' leave.pk %}" class="d-inline">
+                <form method="post" action="{% url 'leave_cancel' leave.pk %}" class="d-inline" onsubmit="return confirm('{% trans "Cancel this leave request?" %}')">
                   {% csrf_token %}
                   <button class="btn btn-sm btn-outline-secondary">{% trans "Cancel" %}</button>
                 </form>
