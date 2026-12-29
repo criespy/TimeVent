@@ -231,3 +231,133 @@ def team(request):
     })
     return render(request, "team/team.html", context)
 
+
+
+# ------------------------------------------------------------ leave (C)
+
+from datetime import timedelta as _td  # noqa: E402
+
+from django.shortcuts import get_object_or_404 as _g404  # noqa: E402
+from django.utils import timezone as _tz  # noqa: E402
+from django.views.decorators.http import require_POST as _rp  # noqa: E402
+
+from .forms import LeaveRequestForm  # noqa: E402
+from .models import LeaveRequest  # noqa: E402
+
+
+def _can_decide(user, actor, leave):
+    if leave.employee_id == actor.id:
+        return is_admin(user) and actor.manager_id is None
+    return is_admin(user) or leave.employee.manager_id == actor.id
+
+
+@employee_required
+def leave_list(request):
+    me = request.employee
+    today = _tz.localdate()
+    mine = LeaveRequest.objects.filter(employee=me)
+    # Queue: pending from direct reports (admin: everyone).
+    if is_admin(request.user):
+        queue = LeaveRequest.objects.filter(
+            status=LeaveRequest.Status.PENDING).exclude(employee=me)
+        scope = Employee.objects.filter(active=True)
+    else:
+        queue = LeaveRequest.objects.filter(
+            status=LeaveRequest.Status.PENDING,
+            employee__manager=me)
+        scope = Employee.objects.filter(active=True).filter(
+            models_q_manager_or_self(me))
+    queue = queue.select_related("employee").order_by("start_date")
+    # Availability: approved leave overlapping next 14 days, in scope.
+    upcoming = LeaveRequest.objects.filter(
+        status=LeaveRequest.Status.APPROVED,
+        employee__in=scope,
+        end_date__gte=today,
+        start_date__lte=today + _td(days=14),
+    ).select_related("employee").order_by("start_date")
+    form = LeaveRequestForm()
+    return render(request, "team/leave.html", {
+        "mine": mine, "queue": queue, "upcoming": upcoming,
+        "form": form, "today": today,
+        "can_decide_any": is_admin(request.user) or me.direct_reports.exists(),
+    })
+
+
+def models_q_manager_or_self(me):
+    from django.db.models import Q
+
+    return Q(manager=me) | Q(pk=me.pk)
+
+
+@employee_required
+@_rp
+def leave_create(request):
+    form = LeaveRequestForm(request.POST)
+    if form.is_valid():
+        leave = form.save(commit=False)
+        leave.employee = request.employee
+        overlap = LeaveRequest.objects.filter(
+            employee=request.employee,
+            status__in=[LeaveRequest.Status.PENDING,
+                        LeaveRequest.Status.APPROVED],
+            start_date__lte=leave.end_date,
+            end_date__gte=leave.start_date,
+        ).exists()
+        if overlap:
+            messages.error(request, _(
+                "You already have a pending or approved request "
+                "overlapping those dates."))
+        else:
+            leave.save()
+            audit.record(request.user, "leave.request", leave,
+                         actor_employee=request.employee)
+            messages.success(request, _("Leave request submitted."))
+    else:
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
+    return redirect("leave_list")
+
+
+@employee_required
+@_rp
+def leave_decide(request, pk):
+    leave = _g404(LeaveRequest, pk=pk)
+    if not _can_decide(request.user, request.employee, leave):
+        raise PermissionDenied
+    if leave.status != LeaveRequest.Status.PENDING:
+        messages.error(request, _("This request was already decided."))
+        return redirect("leave_list")
+    decision = request.POST.get("decision")
+    if decision not in ("approve", "reject"):
+        messages.error(request, _("Unknown decision."))
+        return redirect("leave_list")
+    leave.status = (LeaveRequest.Status.APPROVED
+                    if decision == "approve"
+                    else LeaveRequest.Status.REJECTED)
+    leave.decided_by = request.employee
+    leave.decided_at = _tz.now()
+    leave.decision_note = request.POST.get("note", "")[:255]
+    leave.save()
+    audit.record(request.user, f"leave.{decision}", leave,
+                 actor_employee=request.employee)
+    messages.success(request, _("Leave request %(decision)s.")
+                     % {"decision": leave.get_status_display().lower()})
+    return redirect("leave_list")
+
+
+@employee_required
+@_rp
+def leave_cancel(request, pk):
+    leave = _g404(LeaveRequest, pk=pk, employee=request.employee)
+    if leave.status in (LeaveRequest.Status.PENDING,
+                        LeaveRequest.Status.APPROVED) \
+            and leave.end_date >= _tz.localdate():
+        leave.status = LeaveRequest.Status.CANCELLED
+        leave.save(update_fields=["status", "updated_at"])
+        audit.record(request.user, "leave.cancel", leave,
+                     actor_employee=request.employee)
+        messages.success(request, _("Leave request cancelled."))
+    else:
+        messages.error(request, _("This request cannot be cancelled."))
+    return redirect("leave_list")

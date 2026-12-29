@@ -1616,3 +1616,135 @@ msgstr "Tersimpan"
 
 msgid "Save failed"
 msgstr "Gagal menyimpan"
+
+msgid "Leave"
+msgstr "Cuti"
+
+msgid "Leave & availability"
+msgstr "Cuti & ketersediaan"
+
+msgid "Request leave"
+msgstr "Ajukan cuti"
+
+msgid "Type"
+msgstr "Jenis"
+
+msgid "Start date"
+msgstr "Tanggal mulai"
+
+msgid "End date"
+msgstr "Tanggal selesai"
+
+msgid "Reason"
+msgstr "Alasan"
+
+msgid "Submit request"
+msgstr "Kirim pengajuan"
+
+msgid "Away / WFH next 14 days"
+msgstr "Tidak masuk / WFH 14 hari ke depan"
+
+msgid "Today"
+msgstr "Hari ini"
+
+msgid "Nobody away in the next 14 days."
+msgstr "Tidak ada yang tidak masuk dalam 14 hari ke depan."
+
+msgid "Waiting for your decision"
+msgstr "Menunggu keputusan Anda"
+
+msgid "Working days"
+msgstr "Hari kerja"
+
+msgid "Approve"
+msgstr "Setujui"
+
+msgid "Reject"
+msgstr "Tolak"
+
+msgid "My requests"
+msgstr "Pengajuan saya"
+
+msgid "Decided by"
+msgstr "Diputuskan oleh"
+
+msgid "Cancel"
+msgstr "Batalkan"
+
+msgid "No leave requests yet."
+msgstr "Belum ada pengajuan cuti."
+
+msgid "Annual leave"
+msgstr "Cuti tahunan"
+
+msgid "Sick leave"
+msgstr "Cuti sakit"
+
+msgid "Work from home"
+msgstr "Kerja dari rumah"
+
+msgid "Other"
+msgstr "Lainnya"
+
+msgid "Pending"
+msgstr "Menunggu"
+
+msgid "Approved"
+msgstr "Disetujui"
+
+msgid "Rejected"
+msgstr "Ditolak"
+
+msgid "Cancelled"
+msgstr "Dibatalkan"
+
+msgid "Leave request submitted."
+msgstr "Pengajuan cuti terkirim."
+
+msgid "Leave request cancelled."
+msgstr "Pengajuan cuti dibatalkan."
+
+msgid "This request was already decided."
+msgstr "Pengajuan ini sudah diputuskan."
+
+msgid "This request cannot be cancelled."
+msgstr "Pengajuan ini tidak dapat dibatalkan."
+
+msgid "Unknown decision."
+msgstr "Keputusan tidak dikenal."
+
+msgid "You already have a pending or approved request overlapping those dates."
+msgstr "Anda sudah memiliki pengajuan menunggu atau disetujui yang tumpang tindih dengan tanggal tersebut."
+
+msgid "End date cannot be before start date."
+msgstr "Tanggal selesai tidak boleh sebelum tanggal mulai."
+
+msgid "employee"
+msgstr "karyawan"
+
+msgid "type"
+msgstr "jenis"
+
+msgid "start date"
+msgstr "tanggal mulai"
+
+msgid "end date"
+msgstr "tanggal selesai"
+
+msgid "reason"
+msgstr "alasan"
+
+msgid "status"
+msgstr "status"
+
+msgid "decided by"
+msgstr "diputuskan oleh"
+
+msgid "decision note"
+msgstr "catatan keputusan"
+
+msgid "Leave request"
+msgstr "Pengajuan cuti"
+
+msgid "Leave requests"
+msgstr "Pengajuan cuti"

@@ -21,6 +21,7 @@ NAV_PREFIXES = (
     ("project_", "projects"),
     ("approval", "approvals"),
     ("reports", "reports"),
+    ("leave", "leave"),
     ("team", "team"),
     ("dashboard", "dashboard"),
 )
