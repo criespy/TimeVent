@@ -259,7 +259,10 @@ def leave_list(request):
     # Queue: pending from direct reports (admin: everyone).
     if is_admin(request.user):
         queue = LeaveRequest.objects.filter(
-            status=LeaveRequest.Status.PENDING).exclude(employee=me)
+            status=LeaveRequest.Status.PENDING)
+        if me.manager_id is not None:
+            # Admin with a manager: own request is manager's call.
+            queue = queue.exclude(employee=me)
         scope = Employee.objects.filter(active=True)
     else:
         queue = LeaveRequest.objects.filter(

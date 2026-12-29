@@ -79,3 +79,18 @@ class LeaveTests(TestCase):
             employee=self.alice_emp, start_date=date(2026, 12, 25),
             end_date=date(2026, 12, 28))
         self.assertEqual(leave.working_days, 2)
+
+
+class LeaveSelfApproveTests(TestCase):
+    def test_admin_without_manager_sees_own_in_queue(self):
+        admin_emp = make_employee("Admin", "a@example.com")
+        admin, _ = make_user(admin_emp, "admin1",
+                             UserProfile.Role.ADMIN)
+        self.client.force_login(admin)
+        today = timezone.localdate()
+        LeaveRequest.objects.create(
+            employee=admin_emp, start_date=today + timedelta(days=3),
+            end_date=today + timedelta(days=4))
+        response = self.client.get(reverse("leave_list"))
+        self.assertContains(response, "Waiting for your decision")
+        self.assertContains(response, "Approve")
