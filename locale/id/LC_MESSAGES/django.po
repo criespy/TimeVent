@@ -1748,3 +1748,6 @@ msgstr "Pengajuan cuti"
 
 msgid "Leave requests"
 msgstr "Pengajuan cuti"
+
+msgid "Cancel this leave request?"
+msgstr "Batalkan pengajuan cuti ini?"
