@@ -4,8 +4,10 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import EmployeeSkill, Skill, SkillCategory, UserProfile
-from .tests import make_employee, make_user
+from core.models import UserProfile
+from core.tests import make_employee, make_user
+
+from .models import EmployeeSkill, Skill, SkillCategory
 
 
 class SkillTests(TestCase):
