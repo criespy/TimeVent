@@ -1,6 +1,6 @@
 {% load i18n %}
 {% if not project.is_operational %}
-<div class="card mb-3">
+<div class="card mb-3" id="milestones">
   <div class="card-header d-flex flex-wrap align-items-center gap-2">
     <h3 class="card-title">{% trans "Milestones" %}</h3>
     {% if can_manage_milestones %}

@@ -1802,3 +1802,6 @@ msgstr "tugas"
 
 msgid "completed by"
 msgstr "diselesaikan oleh"
+
+msgid "No open milestones. Add one from a project's Milestones card."
+msgstr "Tidak ada milestone terbuka. Tambahkan dari kartu Milestone di proyek."
