@@ -5,6 +5,12 @@ from . import views
 # Paths unchanged from their core era (Slice A move).
 urlpatterns = [
     path("team/", views.team, name="team"),
+    path("leave/", views.leave_list, name="leave_list"),
+    path("leave/request/", views.leave_create, name="leave_create"),
+    path("leave/<int:pk>/decide/", views.leave_decide,
+         name="leave_decide"),
+    path("leave/<int:pk>/cancel/", views.leave_cancel,
+         name="leave_cancel"),
     path("console/skills/", views.skill_list,
          name="console_skill_list"),
     path("console/skills/categories/add/",

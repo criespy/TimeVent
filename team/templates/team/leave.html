@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Leave" %}{% endblock %}
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="row align-items-center">
+    <div class="col"><h2 class="page-title">{% trans "Leave & availability" %}</h2></div>
+  </div>
+</div>
+
+<div class="row row-cards mt-2">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">{% trans "Request leave" %}</h3></div>
+      <div class="card-body">
+        <form method="post" action="{% url 'leave_create' %}">
+          {% csrf_token %}
+          <div class="mb-3"><label class="form-label">{% trans "Type" %}</label>{{ form.leave_type }}</div>
+          <div class="mb-3"><label class="form-label">{% trans "Start date" %}</label>{{ form.start_date }}</div>
+          <div class="mb-3"><label class="form-label">{% trans "End date" %}</label>{{ form.end_date }}</div>
+          <div class="mb-3"><label class="form-label">{% trans "Reason" %}</label>{{ form.reason }}</div>
+          <button class="btn btn-primary w-100">{% trans "Submit request" %}</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header"><h3 class="card-title">{% trans "Away / WFH next 14 days" %}</h3></div>
+      <div class="list-group list-group-flush">
+        {% for leave in upcoming %}
+        <div class="list-group-item d-flex align-items-center">
+          {% include "core/_employee_avatar.html" with employee=leave.employee size=32 %}
+          <div class="ms-2">
+            <div>{{ leave.employee.name }}</div>
+            <div class="text-secondary small">{{ leave.get_leave_type_display }} · {{ leave.start_date }} – {{ leave.end_date }}</div>
+          </div>
+          {% if leave.start_date <= today and today <= leave.end_date %}
+          <span class="badge bg-azure ms-auto">{% trans "Today" %}</span>
+          {% endif %}
+        </div>
+        {% empty %}
+        <div class="list-group-item text-secondary">{% trans "Nobody away in the next 14 days." %}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    {% if queue %}
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">{% trans "Waiting for your decision" %}</h3></div>
+      <div class="table-responsive">
+        <table class="table card-table table-vcenter">
+          <thead><tr><th>{% trans "Employee" %}</th><th>{% trans "Type" %}</th><th>{% trans "Dates" %}</th><th>{% trans "Working days" %}</th><th>{% trans "Reason" %}</th><th></th></tr></thead>
+          <tbody>
+          {% for leave in queue %}
+            <tr>
+              <td>{{ leave.employee.name }}</td>
+              <td>{{ leave.get_leave_type_display }}</td>
+              <td>{{ leave.start_date }} – {{ leave.end_date }}</td>
+              <td>{{ leave.working_days }}</td>
+              <td>{{ leave.reason }}</td>
+              <td class="text-end">
+                <form method="post" action="{% url 'leave_decide' leave.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button name="decision" value="approve" class="btn btn-sm btn-success">{% trans "Approve" %}</button>
+                  <button name="decision" value="reject" class="btn btn-sm btn-outline-danger">{% trans "Reject" %}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">{% trans "My requests" %}</h3></div>
+      <div class="table-responsive">
+        <table class="table card-table table-vcenter">
+          <thead><tr><th>{% trans "Type" %}</th><th>{% trans "Dates" %}</th><th>{% trans "Working days" %}</th><th>{% trans "Status" %}</th><th>{% trans "Decided by" %}</th><th></th></tr></thead>
+          <tbody>
+          {% for leave in mine %}
+            <tr>
+              <td>{{ leave.get_leave_type_display }}{% if leave.reason %}<div class="text-secondary small">{{ leave.reason }}</div>{% endif %}</td>
+              <td>{{ leave.start_date }} – {{ leave.end_date }}</td>
+              <td>{{ leave.working_days }}</td>
+              <td><span class="badge {{ leave.status_badge }}">{{ leave.get_status_display }}</span></td>
+              <td>{{ leave.decided_by.name|default:"—" }}</td>
+              <td class="text-end">
+                {% if leave.status == "PENDING" or leave.status == "APPROVED" %}
+                <form method="post" action="{% url 'leave_cancel' leave.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-secondary">{% trans "Cancel" %}</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-secondary">{% trans "No leave requests yet." %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

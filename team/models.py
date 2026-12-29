@@ -117,3 +117,86 @@ class EmployeeSkill(models.Model):
     @property
     def score_label(self):
         return self.Score(self.score).label
+
+
+class LeaveRequest(models.Model):
+    """Employee leave / availability (Slice C).
+
+    Types cover absence (annual, sick) and availability notes (WFH).
+    Manager approves; admin can decide anyone. No balance/quota in
+    v1 - record + approval only.
+    """
+
+    class LeaveType(models.TextChoices):
+        ANNUAL = "ANNUAL", _("Annual leave")
+        SICK = "SICK", _("Sick leave")
+        WFH = "WFH", _("Work from home")
+        OTHER = "OTHER", _("Other")
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("Pending")
+        APPROVED = "APPROVED", _("Approved")
+        REJECTED = "REJECTED", _("Rejected")
+        CANCELLED = "CANCELLED", _("Cancelled")
+
+    employee = models.ForeignKey(
+        "core.Employee", on_delete=models.CASCADE,
+        related_name="leave_requests", verbose_name=_("employee"),
+    )
+    leave_type = models.CharField(
+        _("type"), max_length=10, choices=LeaveType.choices,
+        default=LeaveType.ANNUAL,
+    )
+    start_date = models.DateField(_("start date"))
+    end_date = models.DateField(_("end date"))
+    reason = models.CharField(_("reason"), max_length=255, blank=True)
+    status = models.CharField(
+        _("status"), max_length=10, choices=Status.choices,
+        default=Status.PENDING,
+    )
+    decided_by = models.ForeignKey(
+        "core.Employee", on_delete=models.SET_NULL, null=True,
+        blank=True, related_name="leave_decisions",
+        verbose_name=_("decided by"),
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(
+        _("decision note"), max_length=255, blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-start_date", "-id"]
+        verbose_name = _("Leave request")
+        verbose_name_plural = _("Leave requests")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(end_date__gte=models.F("start_date")),
+                name="leave_end_not_before_start",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.employee.name} {self.leave_type} {self.start_date}"
+
+    @property
+    def working_days(self):
+        """Mon-Fri days in range (no holiday calendar in v1)."""
+        from datetime import timedelta
+
+        days, day = 0, self.start_date
+        while day <= self.end_date:
+            if day.weekday() < 5:
+                days += 1
+            day += timedelta(days=1)
+        return days
+
+    @property
+    def status_badge(self):
+        return {
+            "PENDING": "bg-yellow",
+            "APPROVED": "bg-green",
+            "REJECTED": "bg-red",
+            "CANCELLED": "bg-secondary",
+        }[self.status]
