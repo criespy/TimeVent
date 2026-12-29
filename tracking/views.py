@@ -579,7 +579,7 @@ def team(request):
     filters = report_lib.parse_filters(request, employees)
     context = report_lib.team_context(request, request.employee, filters)
     # Skill finder: who in scope has skill X at score >= N.
-    from core.models import EmployeeSkill, Skill
+    from team.models import EmployeeSkill, Skill
 
     skill_id = request.GET.get("skill") or ""
     min_score = request.GET.get("min_score") or ""

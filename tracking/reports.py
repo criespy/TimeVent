@@ -702,7 +702,7 @@ def dashboard_cards(user, employee):
             task.name,
         )
 
-    from core.models import EmployeeSkill
+    from team.models import EmployeeSkill
 
     top_skills = defaultdict(list)
     for es in EmployeeSkill.objects.filter(

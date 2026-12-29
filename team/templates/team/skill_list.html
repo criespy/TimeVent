@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% trans "Skills" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center gap-2">
+  <h2 class="page-title">{% trans "Skills" %}</h2>
+  <span class="ms-auto d-flex gap-2">
+    <a class="btn btn-outline-primary"
+       href="{% url 'console_skill_category_create' %}">
+      {% trans "Add category" %}</a>
+    <a class="btn btn-primary" href="{% url 'console_skill_create' %}">
+      {% trans "Add skill" %}</a>
+  </span>
+</div>
+<p class="text-muted">
+  {% trans "Categories group skills. Employee scores (1-5) are set from Employees → Skills, by an admin or the employee's manager." %}
+</p>
+{% for category in categories %}
+<div class="card mt-3">
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <h3 class="card-title">{{ category.name }}</h3>
+    {% if not category.active %}
+    <span class="badge bg-secondary">{% trans "Inactive" %}</span>
+    {% endif %}
+    <span class="ms-auto d-flex gap-1">
+      <a class="btn btn-sm btn-outline-secondary"
+         href="{% url 'console_skill_create' %}?category={{ category.pk }}">
+        {% trans "Add skill" %}</a>
+      <a class="btn btn-sm"
+         href="{% url 'console_skill_category_edit' category.pk %}">
+        {% trans "Edit" %}</a>
+      <form method="post" class="d-inline"
+            action="{% url 'console_skill_category_toggle' category.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-secondary" type="submit">
+          {% if category.active %}{% trans "Deactivate" %}{% else %}{% trans "Activate" %}{% endif %}
+        </button>
+      </form>
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table card-table">
+      <tbody>
+      {% for skill in category.skills.all %}
+      <tr>
+        <td class="fw-bold">{{ skill.name }}
+          {% if not skill.active %}
+          <span class="badge bg-secondary">{% trans "Inactive" %}</span>
+          {% endif %}
+        </td>
+        <td class="text-muted">{{ skill.description }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm"
+             href="{% url 'console_skill_edit' skill.pk %}">
+            {% trans "Edit" %}</a>
+          <form method="post" class="d-inline"
+                action="{% url 'console_skill_toggle' skill.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-secondary" type="submit">
+              {% if skill.active %}{% trans "Deactivate" %}{% else %}{% trans "Activate" %}{% endif %}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td class="text-muted">{% trans "No skills in this category yet." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% empty %}
+<div class="card mt-2"><div class="card-body text-muted">
+  {% trans "No skill categories yet. Add a category, then skills inside it." %}
+</div></div>
+{% endfor %}
+{% endblock %}
