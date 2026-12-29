@@ -158,7 +158,6 @@
 </div>
 {% endif %}
 
-{% if upcoming_milestones %}
 <div class="card mt-3">
   <div class="card-header"><h3 class="card-title">{% trans "Milestones" %}</h3></div>
   <div class="list-group list-group-flush">
@@ -169,10 +168,11 @@
       <span class="text-secondary">{{ milestone.project.name }}</span>
       <span class="text-secondary ms-auto">{% trans "Due" %} {{ milestone.due_date }}</span>
     </a>
+    {% empty %}
+    <div class="list-group-item text-secondary">{% trans "No open milestones. Add one from a project's Milestones card." %}</div>
     {% endfor %}
   </div>
 </div>
-{% endif %}
 
 {% if employee and own_skills %}
 <div class="card mt-3">

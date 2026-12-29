@@ -84,8 +84,15 @@
         </span>
         {% endif %}
         {% include "projects/_archive_prompt.html" with project=row.project all_complete=row.all_complete can_archive=row.can_archive %}
+        {% if not row.project.is_operational %}
+        <a class="btn btn-sm btn-outline-secondary ms-auto"
+           href="{% url 'project_detail' row.project.pk %}#milestones">{% trans "Milestones" %}</a>
+        <a class="btn btn-sm btn-outline-secondary"
+           href="{% url 'project_detail' row.project.pk %}">{% trans "Open project" %}</a>
+        {% else %}
         <a class="btn btn-sm btn-outline-secondary ms-auto"
            href="{% url 'project_detail' row.project.pk %}">{% trans "Open project" %}</a>
+        {% endif %}
       </div>
       {% include "projects/_project_task_table.html" with table_id=row.table_id tasks=row.tasks assignees=row.assignees task_next_url=row.next_url %}
       {% if row.inline_form %}
