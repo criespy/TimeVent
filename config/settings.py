@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "core",
     "team",
     "projects",
+    "work",
     "tracking",
 ]
 # Deliberately no django.contrib.admin: TimeVent ships its own console.

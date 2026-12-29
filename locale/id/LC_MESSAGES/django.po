@@ -1754,3 +1754,51 @@ msgstr "Batalkan pengajuan cuti ini?"
 
 msgid "Reject this leave request?"
 msgstr "Tolak pengajuan cuti ini?"
+
+msgid "Milestones"
+msgstr "Milestone"
+
+msgid "Milestone"
+msgstr "Milestone"
+
+msgid "Add milestone"
+msgstr "Tambah milestone"
+
+msgid "Edit milestone"
+msgstr "Ubah milestone"
+
+msgid "Due"
+msgstr "Jatuh tempo"
+
+msgid "Upcoming"
+msgstr "Mendatang"
+
+msgid "No milestones yet."
+msgstr "Belum ada milestone."
+
+msgid "Milestone added."
+msgstr "Milestone ditambahkan."
+
+msgid "Milestone saved."
+msgstr "Milestone tersimpan."
+
+msgid "Milestone deleted."
+msgstr "Milestone dihapus."
+
+msgid "Delete this milestone?"
+msgstr "Hapus milestone ini?"
+
+msgid "Linked tasks (optional)"
+msgstr "Tugas terkait (opsional)"
+
+msgid "Progress bar follows completed linked tasks."
+msgstr "Bilah progres mengikuti tugas terkait yang selesai."
+
+msgid "due date"
+msgstr "tanggal jatuh tempo"
+
+msgid "tasks"
+msgstr "tugas"
+
+msgid "completed by"
+msgstr "diselesaikan oleh"
