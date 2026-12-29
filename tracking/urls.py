@@ -18,7 +18,6 @@ urlpatterns = [
     path("timesheet/withdraw/", views.timesheet_withdraw,
          name="timesheet_withdraw"),
     path("approvals/", views.approvals, name="approvals"),
-    path("team/", views.team, name="team"),
     path("reports/", views.reports, name="reports"),
     path("reports/export/", views.reports_export, name="reports_export"),
     path("approvals/bulk-close/", views.approvals_bulk_close,

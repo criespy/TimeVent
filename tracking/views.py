@@ -564,47 +564,11 @@ def approvals_bulk_close(request):
     return redirect("approvals")
 
 
-# ------------------------------------------------------- team + reports
+# ------------------------------------------------------------- reports
 
 from django.core.paginator import Paginator  # noqa: E402
 
 from . import reports as report_lib  # noqa: E402
-
-
-@employee_required
-def team(request):
-    if not report_lib.is_managerish(request.user, request.employee):
-        raise PermissionDenied
-    employees = report_lib.team_employees(request.user, request.employee)
-    filters = report_lib.parse_filters(request, employees)
-    context = report_lib.team_context(request, request.employee, filters)
-    # Skill finder: who in scope has skill X at score >= N.
-    from team.models import EmployeeSkill, Skill
-
-    skill_id = request.GET.get("skill") or ""
-    min_score = request.GET.get("min_score") or ""
-    skill_results = None
-    if skill_id.isdigit():
-        qs = EmployeeSkill.objects.filter(
-            skill_id=int(skill_id),
-            employee__in=employees,
-            skill__active=True,
-        ).select_related("employee", "skill")
-        if min_score.isdigit():
-            qs = qs.filter(score__gte=int(min_score))
-        skill_results = list(qs.order_by("-score", "employee__name"))
-    context.update({
-        "skills": Skill.objects.filter(active=True)
-        .select_related("category"),
-        "skill_id": int(skill_id) if skill_id.isdigit() else None,
-        "min_score": int(min_score) if min_score.isdigit() else None,
-        "skill_results": skill_results,
-        "filters": filters,
-        "show_amounts": report_lib.show_amounts(
-            request.user, request.employee
-        ),
-    })
-    return render(request, "tracking/team.html", context)
 
 
 def _report_params(request):

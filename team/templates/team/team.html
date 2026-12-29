@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% load i18n tracking_tags %}
+{% block title %}{% trans "Team" %} · {{ workspace.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center gap-3">
+  <h2 class="page-title">{% trans "Team" %}</h2>
+  <span class="text-muted">
+    {{ filters.date_from|date:"Y-m-d" }} – {{ filters.date_to|date:"Y-m-d" }}
+  </span>
+</div>
+
+{% include "tracking/_report_filters.html" %}
+
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+    <span class="fw-bold">{% trans "Skill finder" %}</span>
+    <select name="skill" class="form-select" style="width:auto"
+            aria-label="{% trans 'Skill' %}">
+      <option value="">{% trans "Choose skill" %}</option>
+      {% for skill in skills %}
+      <option value="{{ skill.pk }}"{% if skill.pk == skill_id %} selected{% endif %}>
+        {{ skill.category.name }} / {{ skill.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="min_score" class="form-select" style="width:auto"
+            aria-label="{% trans 'Minimum score' %}">
+      <option value="">{% trans "Any score" %}</option>
+      {% for n in "12345" %}
+      <option value="{{ n }}"{% if min_score|stringformat:"s" == n %} selected{% endif %}>
+        ≥ {{ n }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline-primary" type="submit">
+      {% trans "Find" %}</button>
+    {% if skill_results is not None %}
+    <span class="d-flex flex-wrap gap-1 ms-2">
+      {% for es in skill_results %}
+      <a class="badge bg-azure-lt text-decoration-none"
+         href="{% url 'employee_skills' es.employee.pk %}">
+        {{ es.employee.name }} · {{ es.score }}</a>
+      {% empty %}
+      <span class="text-muted">{% trans "No one in scope matches." %}</span>
+      {% endfor %}
+    </span>
+    {% endif %}
+  </form>
+</div></div>
+
+<div class="row row-cards mb-3">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "Total hours" %}</div>
+    <div class="h1 mb-0">{{ total_seconds|duration_hm }}</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "Active members" %}</div>
+    <div class="h1 mb-0">{{ active_members }}</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "Tasks worked on" %}</div>
+    <div class="h1 mb-0">{{ tasks_worked }}</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "Running now" %}</div>
+    <div class="h1 mb-0">{{ running|length }}</div>
+  </div></div></div>
+</div>
+
+{% if running %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">{% trans "Currently running" %}</h3></div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr>
+        <th>{% trans "Member" %}</th><th>{% trans "Project" %} / {% trans "Task" %}</th>
+        <th>{% trans "Since" %}</th><th class="text-end">{% trans "Elapsed" %}</th>
+      </tr></thead>
+      <tbody>
+      {% for entry in running %}
+        <tr>
+          <td>{{ entry.employee.name }}</td>
+          <td>{{ entry.project.name }}{% if entry.task %} / {{ entry.task.name }}{% endif %}
+            {% if entry.description %}<div class="text-muted">{{ entry.description }}</div>{% endif %}</td>
+          <td class="text-nowrap">{{ entry.started_at|date:"Y-m-d H:i" }}</td>
+          <td class="text-end fw-bold">{{ entry.elapsed_seconds|duration_hm }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if project_progress %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">{% trans "Project progress vs estimate" %}</h3></div>
+  <div class="card-body">
+    {% for row in project_progress %}
+    <div class="mb-3">
+      <div class="d-flex justify-content-between">
+        <span>{{ row.project.name }}{% include "projects/_operational_badge.html" with project=row.project %}</span>
+        <span class="text-muted">
+          {{ row.seconds|duration_hm }} / {{ row.estimated_hours }} {% trans "hours" %}
+          ({{ row.percent }}%)
+        </span>
+      </div>
+      <div class="progress">
+        <div class="progress-bar" role="progressbar" style="width: {{ row.bar_percent }}%"
+             aria-valuenow="{{ row.bar_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+      </div>
+      <div class="mt-1">{% include "projects/_tasks_completed.html" with project=row.project tasks_complete=row.tasks_complete task_count=row.task_count tasks_percent=row.tasks_percent %}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center">
+    <h3 class="card-title">{% trans "Task progress" %}</h3>
+    <span class="text-muted ms-auto">{% trans "Showing" %}
+      <span data-filter-count-for="team-tasks"></span></span>
+  </div>
+  {% if task_rows %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table" id="team-tasks"
+           data-table-filters data-no-results="{% trans 'No matching rows.' %}">
+      <thead><tr>
+        <th>{% trans "Task" %}</th>
+        <th>{% trans "Status" %}</th>
+        <th class="text-end">{% trans "Total" %}</th>
+        <th class="text-end">{% trans "Estimate" %}</th>
+        <th class="text-end">{% trans "Share" %}</th>
+        <th>{% trans "Members" %}</th>
+        <th class="text-end">{% trans "Entries" %}</th>
+        <th>{% trans "Last activity" %}</th>
+        {% if show_amounts %}<th class="text-end">{% trans "Amount" %}</th>{% endif %}
+      </tr>
+      <tr class="table-filter-row">
+        <th><input type="search" class="form-control form-control-sm"
+                   data-filter-col="0" placeholder="{% trans 'Search' %}"
+                   aria-label="{% trans 'Task' %}"></th>
+        <th>{% include "projects/_task_filter_selects.html" with col=1 %}</th>
+        <th></th><th></th><th></th>
+        <th><input type="search" class="form-control form-control-sm"
+                   data-filter-col="5" placeholder="{% trans 'Search' %}"
+                   aria-label="{% trans 'Members' %}"></th>
+        <th></th><th></th>
+        {% if show_amounts %}<th></th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for row in task_rows %}
+        <tr>
+          <td>
+            <a href="?{% querystring task=row.task_id %}">{{ row.task_name }}</a>
+            <div class="text-muted">{{ row.project_name }}{% if row.task and row.task.due_date %} · {% trans "Due" %} {{ row.task.due_date|date:"Y-m-d" }}{% endif %}</div>
+            {% if row.task %}{% include "projects/_task_complete_button.html" with task=row.task %}{% endif %}
+          </td>
+          <td class="text-nowrap" data-filter-value="{% if row.task %}{{ row.task.derived_status }} {{ row.task.schedule_statuses|join:' ' }}{% endif %}">{% if row.task %}{% include "projects/_task_badges.html" with task=row.task %}{% else %}—{% endif %}</td>
+          <td class="text-end fw-bold">{{ row.seconds|duration_hm }}</td>
+          <td class="text-end text-nowrap">{% if row.task and row.task.estimated_hours %}{{ row.task.actual_seconds|duration_hm }} / {{ row.task.estimated_hours }} {% trans "hours" %} ({{ row.task.estimate_percent }}%){% else %}—{% endif %}</td>
+          <td class="text-end">{{ row.share }}%</td>
+          <td>
+            {% for name, seconds in row.member_breakdown %}
+              {{ name }} <span class="text-muted">{{ seconds|duration_hm }}</span>{% if not forloop.last %}<br>{% endif %}
+            {% endfor %}
+          </td>
+          <td class="text-end">{{ row.entries }}</td>
+          <td class="text-nowrap">{{ row.last_activity|date:"Y-m-d H:i" }}</td>
+          {% if show_amounts %}<td class="text-end">{{ row.amount|floatformat:2 }}</td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-muted">{% trans "No entries in this period." %}</div>
+  {% endif %}
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">{% trans "Members" %}</h3></div>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr>
+        <th>{% trans "Member" %}</th>
+        <th class="text-end">{% trans "Total" %}</th>
+        <th class="text-end">{% trans "Tasks touched" %}</th>
+        <th>{% trans "Last entry" %}</th>
+        <th>{% trans "This week" %}</th>
+      </tr></thead>
+      <tbody>
+      {% for row in member_rows %}
+        <tr>
+          <td><a href="?{% querystring member=row.employee.pk %}">{{ row.employee.name }}</a></td>
+          <td class="text-end fw-bold">{{ row.seconds|duration_hm }}</td>
+          <td class="text-end">{{ row.tasks_touched }}</td>
+          <td class="text-nowrap">{% if row.last_entry %}{{ row.last_entry|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+          <td><span class="badge {% if row.week_status == 'APPROVED' %}bg-green{% elif row.week_status == 'SUBMITTED' %}bg-yellow{% elif row.week_status == 'REJECTED' %}bg-red{% else %}bg-secondary{% endif %}">{{ row.week_status_label }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex align-items-center">
+    <h3 class="card-title">{% trans "Recent entries" %}</h3>
+    {% if filters.task or filters.task_none or filters.member %}
+    <a class="btn btn-sm btn-outline-secondary ms-auto"
+       href="?{% querystring task=None member=None %}">{% trans "Clear drill-down" %}</a>
+    {% endif %}
+  </div>
+  {% if recent_entries %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr>
+        <th>{% trans "Member" %}</th><th>{% trans "Description" %}</th>
+        <th>{% trans "Project" %} / {% trans "Task" %}</th>
+        <th>{% trans "Start" %}</th><th>{% trans "End" %}</th>
+        <th class="text-end">{% trans "Duration" %}</th>
+      </tr></thead>
+      <tbody>
+      {% for entry in recent_entries %}
+        <tr>
+          <td>{{ entry.employee.name }}</td>
+          <td>{{ entry.description|default:_("No description") }}</td>
+          <td>{{ entry.project.name }}{% if entry.task %} / {{ entry.task.name }}{% endif %}</td>
+          <td class="text-nowrap">{{ entry.started_at|date:"Y-m-d H:i" }}</td>
+          <td class="text-nowrap">{% if entry.ended_at %}{{ entry.ended_at|date:"Y-m-d H:i" }}{% else %}<span class="badge bg-green">{% trans "Running" %}</span>{% endif %}</td>
+          <td class="text-end fw-bold">{{ entry.range_seconds|duration_hm }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-muted">{% trans "No entries in this period." %}</div>
+  {% endif %}
+</div>
+{% endblock %}
