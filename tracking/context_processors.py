@@ -26,7 +26,23 @@ def timer(request):
     any_pending = WeeklySubmission.objects.filter(
         status=WeeklySubmission.Status.SUBMITTED
     ).exists()
+    # Leave nav badge: pending requests this user can decide.
+    from team.models import LeaveRequest
+
+    if employee is None:
+        leave_pending = 0
+    elif is_admin(user):
+        leave_qs = LeaveRequest.objects.filter(
+            status=LeaveRequest.Status.PENDING)
+        if employee.manager_id is not None:
+            leave_qs = leave_qs.exclude(employee=employee)
+        leave_pending = leave_qs.count()
+    else:
+        leave_pending = LeaveRequest.objects.filter(
+            status=LeaveRequest.Status.PENDING,
+            employee__manager=employee).count()
     approvals_nav = {
+        "leave_pending": leave_pending,
         "show_approvals": is_managerish and (
             workspace.approval_enabled or any_pending
         ),
