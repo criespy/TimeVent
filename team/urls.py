@@ -4,6 +4,7 @@ from . import views
 
 # Paths unchanged from their core era (Slice A move).
 urlpatterns = [
+    path("team/", views.team, name="team"),
     path("console/skills/", views.skill_list,
          name="console_skill_list"),
     path("console/skills/categories/add/",
